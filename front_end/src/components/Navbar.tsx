@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Menu, X, Sparkles } from 'lucide-react';
+import Wordmark from '@/components/Wordmark';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -32,93 +32,72 @@ const Navbar = () => {
   const navItems = [
     { label: 'Features', sectionId: 'features' },
     { label: 'About', sectionId: 'about' },
-    { label: 'How It Works', sectionId: 'how-it-works' },
+    { label: 'How it works', sectionId: 'how-it-works' },
     { label: 'Testimonials', sectionId: 'testimonials' },
     { label: 'FAQ', sectionId: 'faq' },
     { label: 'Contact', sectionId: 'contact' },
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-              <Sparkles className="w-4.5 h-4.5 text-accent" />
-            </div>
-            <span className="font-display text-slate-900 font-extrabold tracking-wider text-base">
-              PATHFINDER
-            </span>
-          </Link>
+    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/95 backdrop-blur-sm">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
+        <div className="flex h-[4.5rem] items-center justify-between gap-6">
+          <Wordmark />
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-6 lg:gap-8">
+          {/* Desktop navigation */}
+          <div className="hidden items-center gap-7 md:flex">
             {navItems.map((item) => (
               <button
                 key={item.sectionId}
                 onClick={() => scrollToSection(item.sectionId)}
-                className="text-sm font-semibold text-slate-600 hover:text-accent transition-colors cursor-pointer"
+                className="text-[0.95rem] text-foreground/80 underline-offset-[6px] decoration-pen decoration-2 transition-colors hover:text-foreground hover:underline"
               >
                 {item.label}
               </button>
             ))}
           </div>
 
-          {/* Desktop Auth Buttons */}
-          <div className="hidden md:flex items-center gap-3">
-            <Link to="/login">
-              <Button variant="ghost" size="sm" className="text-sm font-semibold text-slate-700">
-                Login
-              </Button>
-            </Link>
-            <Link to="/signup">
-              <Button variant="accent" size="sm" className="text-sm font-semibold">
-                Sign Up
-              </Button>
-            </Link>
+          {/* Desktop auth */}
+          <div className="hidden items-center gap-2 md:flex">
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/login">Log in</Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link to="/signup">Get started</Link>
+            </Button>
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile menu toggle */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-800"
-            aria-label="Toggle menu"
+            className="rounded-full border border-foreground/25 px-4 py-2 text-sm font-bold md:hidden"
+            aria-expanded={isOpen}
+            aria-controls="mobile-menu"
           >
-            {isOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
+            {isOpen ? 'Close' : 'Menu'}
           </button>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile menu */}
         {isOpen && (
-          <div className="md:hidden py-4 space-y-2 animate-fade-in border-t border-slate-100 bg-white">
+          <div id="mobile-menu" className="flex flex-col gap-1 border-t border-border py-4 md:hidden">
             {navItems.map((item) => (
               <button
                 key={item.sectionId}
                 onClick={() => scrollToSection(item.sectionId)}
-                className="block w-full text-left px-4 py-2 text-sm font-semibold text-slate-600 hover:text-accent hover:bg-accent/5 rounded-lg transition-all"
+                className="w-full rounded-md px-2 py-3 text-left text-base hover:bg-secondary"
               >
                 {item.label}
               </button>
             ))}
-            
-            {/* Mobile Auth Buttons */}
-            <div className="pt-4 border-t border-slate-100 space-y-2">
-              <Link to="/login" className="block" onClick={() => setIsOpen(false)}>
-                <Button variant="ghost" className="w-full h-10 text-slate-700 font-semibold">
-                  Login
-                </Button>
-              </Link>
-              <Link to="/signup" className="block" onClick={() => setIsOpen(false)}>
-                <Button variant="accent" className="w-full h-10 font-semibold">
-                  Sign Up
-                </Button>
-              </Link>
+
+            <div className="mt-3 flex flex-col gap-2 border-t border-border pt-4">
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/login" onClick={() => setIsOpen(false)}>Log in</Link>
+              </Button>
+              <Button asChild className="w-full">
+                <Link to="/signup" onClick={() => setIsOpen(false)}>Get started</Link>
+              </Button>
             </div>
           </div>
         )}

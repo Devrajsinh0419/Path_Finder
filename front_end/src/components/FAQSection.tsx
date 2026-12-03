@@ -4,7 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useEffect, useState, useRef } from "react";
+import SectionHeading from "./SectionHeading";
 
 const faqs = [
   {
@@ -26,67 +26,29 @@ const faqs = [
 ];
 
 const FAQSection = () => {
-  const [isVisible, setIsVisible] = useState(false);
-  const sectionRef = useRef(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <section ref={sectionRef} id="faq" className="py-24 px-4 bg-[#F8F7FF] relative overflow-hidden">
-      
-      {/* Background shape */}
-      <div className="absolute top-1/2 left-0 w-72 h-72 bg-accent/5 rounded-full blur-3xl -z-10" />
+    <div className="border-b border-border">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 py-20 sm:px-8 md:py-28 lg:grid-cols-[1fr_1.4fr] lg:px-12">
+        <SectionHeading
+          eyebrow="Questions"
+          title={<>Frequently asked <span className="gradient-text">questions</span></>}
+          intro="Have questions about how PathFinder works? We've got answers."
+        />
 
-      <div className="max-w-4xl mx-auto">
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs font-bold text-accent uppercase tracking-wider block mb-2">
-            Questions
-          </span>
-          <h2 className="font-display text-3xl md:text-4xl font-extrabold text-slate-900">
-            Frequently Asked <span className="gradient-text">Questions</span>
-          </h2>
-          <p className="text-slate-500 text-sm mt-3 leading-relaxed">
-            Have questions about how PathFinder works? We've got answers.
-          </p>
-        </div>
-
-        {/* Accordion Component */}
-        <div className={`transition-all duration-1000 ease-out bg-white p-6 md:p-8 rounded-2xl border border-slate-100 shadow-md
-          ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}
-        >
-          <Accordion type="single" collapsible className="w-full space-y-4">
-            {faqs.map((faq, idx) => (
-              <AccordionItem 
-                key={idx} 
-                value={`item-${idx}`}
-                className="border-b border-slate-100 pb-2 last:border-b-0 last:pb-0"
-              >
-                <AccordionTrigger className="text-slate-800 font-bold hover:text-accent hover:no-underline text-base text-left py-4">
-                  {faq.question}
-                </AccordionTrigger>
-                <AccordionContent className="text-slate-500 text-sm leading-relaxed pt-1 pb-4">
-                  {faq.answer}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </div>
-
+        <Accordion type="single" collapsible className="w-full border-t-2 border-foreground">
+          {faqs.map((faq, idx) => (
+            <AccordionItem key={faq.question} value={`item-${idx}`} className="border-b border-border">
+              <AccordionTrigger className="py-5 text-left font-display text-xl font-medium hover:no-underline hover:text-pen">
+                {faq.question}
+              </AccordionTrigger>
+              <AccordionContent className="pb-5 text-base text-secondary-foreground">
+                {faq.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
-    </section>
+    </div>
   );
 };
 
