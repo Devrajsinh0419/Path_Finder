@@ -24,33 +24,6 @@ const Signup = () => {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleGoogleAuth = async () => {
-  try {
-    const result = await signInWithPopup(auth, googleProvider);
-    const idToken = await result.user.getIdToken();
-
-    const response = await api.post("/api/auth/google/", {
-      token: idToken,
-    });
-
-    // ✅ Store tokens
-    localStorage.setItem("access_token", response.data.access);
-    localStorage.setItem("refresh_token", response.data.refresh);
-
-    // Optional: store user
-    localStorage.setItem("user", JSON.stringify(response.data.user));
-
-    // ✅ Redirect
-    if (response.data.is_new_user) {
-      window.location.href = "/input-details";
-    } else {
-      window.location.href = "/dashboard";
-    }
-
-  } catch (error) {
-    console.error("Google login error:", error);
-  }
-};
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreeTerms) {
@@ -101,6 +74,9 @@ const Signup = () => {
           setError(`First Name: ${errorData.first_name[0]}`);
         } else if (errorData.last_name) {
           setError(`Last Name: ${errorData.last_name[0]}`);
+        } else if (typeof errorData.detail === 'string') {
+          // e.g. "Request was throttled" after too many sign-up attempts
+          setError(errorData.detail);
         } else {
           setError('Failed to sign up. Please try again.');
         }
@@ -125,7 +101,7 @@ const Signup = () => {
       const idToken = await result.user.getIdToken();
       
       // Send to backend
-      const response = await api.post('/auth/google-auth/', {
+      const response = await api.post('/auth/google/', {
         idToken: idToken
       });
       
@@ -140,6 +116,12 @@ const Signup = () => {
         localStorage.setItem('user', JSON.stringify(response.data.user));
       }
       
+      // Existing accounts go straight to the dashboard
+      if (response.data.is_new_user === false) {
+        navigate('/dashboard');
+        return;
+      }
+
       // Navigate to input details with available name values
       navigate('/input-details', {
         state: {
@@ -155,7 +137,7 @@ const Signup = () => {
       } else if (err.code === 'auth/popup-blocked') {
         setError('Pop-up blocked. Please allow pop-ups for this site.');
       } else {
-        setError('Failed to sign up with Google. Please try again.');
+        setError(err.response?.data?.error || 'Failed to sign up with Google. Please try again.');
       }
     } finally {
       setGoogleLoading(false);
@@ -373,7 +355,7 @@ const Signup = () => {
                 variant="outline"
                 size="lg"
                 className="w-full h-11 sm:h-12 text-sm sm:text-base"
-                onClick={handleGoogleAuth}
+                onClick={handleGoogleSignup}
                 disabled={googleLoading || loading}
               >
                 {googleLoading ? (

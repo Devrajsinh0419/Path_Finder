@@ -231,7 +231,7 @@ export function CareerDomains() {
                 className={`glass-card-strong   rounded-2xl p-6 hover:scale-105 transition-transform cursor-pointer ${
                   isRecommended ? 'ring-2 ring-accent' : ''
                 }`}
-                onClick={() => window.open(domain.roadmapUrl, '_blank')}
+                onClick={() => window.open(domain.roadmapUrl, '_blank', 'noopener,noreferrer')}
               >
                 {isRecommended && (
                   <div className="text-xs font-semibold text-accent mb-2">
@@ -285,7 +285,7 @@ export function CareerDomains() {
                   className="w-full mt-2"
                   onClick={(e) => {
                     e.stopPropagation();
-                    window.open(domain.roadmapUrl, '_blank');
+                    window.open(domain.roadmapUrl, '_blank', 'noopener,noreferrer');
                   }}
                 >
                   View Roadmap

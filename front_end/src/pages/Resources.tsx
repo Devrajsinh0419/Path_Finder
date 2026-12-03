@@ -340,7 +340,7 @@ export function Resources() {
                     <div
                       key={index}
                       className="glass-card-strong  rounded-2xl p-6 hover:shadow-xl transition-all group cursor-pointer"
-                      onClick={() => window.open(course.url, '_blank')}
+                      onClick={() => window.open(course.url, '_blank', 'noopener,noreferrer')}
                     >
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex-1">
@@ -380,7 +380,7 @@ export function Resources() {
                           className="group-hover:bg-accent group-hover:text-white transition-all"
                           onClick={(e) => {
                             e.stopPropagation();
-                            window.open(course.url, '_blank');
+                            window.open(course.url, '_blank', 'noopener,noreferrer');
                           }}
                         >
                           <BookOpen className="w-4 h-4 mr-1" />

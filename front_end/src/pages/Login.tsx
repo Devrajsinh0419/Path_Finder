@@ -118,7 +118,7 @@ const Login = () => {
       } else if (err.code === 'auth/popup-blocked') {
         setError('Pop-up blocked. Please allow pop-ups for this site.');
       } else {
-        setError('Failed to sign up with Google. Please try again.');
+        setError(err.response?.data?.error || 'Failed to sign up with Google. Please try again.');
       }
     } finally {
       setGoogleLoading(false);

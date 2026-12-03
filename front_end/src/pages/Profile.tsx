@@ -31,60 +31,37 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [profileComplete, setProfileComplete] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [debugInfo, setDebugInfo] = useState<string>('');
 
   useEffect(() => {
     const fetchUserProfile = async () => {
       try {
         const storedUser = localStorage.getItem('user');
-        console.log('=== PROFILE DEBUG START ===');
-        console.log('1. Stored user:', storedUser);
-        
+
         if (storedUser) {
           const basicUser = JSON.parse(storedUser);
           setUser(basicUser);
-          console.log('2. Parsed user:', basicUser);
-          
+
           try {
-            console.log('3. Fetching from /accounts/profile/...');
             const response = await api.get('/accounts/profile/');
-            
-            console.log('4. Full Response:', response);
-            console.log('5. Response.data:', response.data);
-            console.log('6. Response.data.user:', response.data?.user);
-            console.log('7. Response.data.profile:', response.data?.profile);
-            
-            setDebugInfo(JSON.stringify(response.data, null, 2));
-            
+
             if (response.data) {
               const userData = response.data.user;
               const profileData = response.data.profile;
-              
-              console.log('8. Extracted userData:', userData);
-              console.log('9. Extracted profileData:', profileData);
-              
+
               if (userData) {
                 setUser(userData);
               }
-              
+
               if (profileData) {
-                console.log('10. Setting academic profile:', profileData);
                 setAcademicProfile(profileData);
                 setProfileComplete(profileData.is_completed || false);
-                console.log('11. Profile complete status:', profileData.is_completed);
-              } else {
-                console.log('10. No profile data found');
               }
             }
-            console.log('=== PROFILE DEBUG END ===');
           } catch (apiError: any) {
-            console.error('API Error:', apiError);
-            console.error('Error response:', apiError.response);
+            console.error('Failed to fetch profile:', apiError);
             setProfileComplete(false);
             setError(apiError.response?.data?.error || apiError.message || 'Failed to fetch profile');
           }
-        } else {
-          console.log('No stored user found');
         }
       } catch (error) {
         console.error('Error fetching profile:', error);
@@ -135,14 +112,6 @@ const Profile = () => {
             {user && <span className="text-foreground/70">{user.first_name} {user.last_name}</span>}
           </nav>
         </div>
-
-        {/* Debug Info */}
-        {debugInfo && (
-          <div className="glass-card p-4 mb-4 bg-blue-500/10 border border-blue-500/30">
-            <p className="text-xs font-mono text-blue-400 mb-2">Debug - API Response:</p>
-            <pre className="text-xs text-blue-300 overflow-auto max-h-40">{debugInfo}</pre>
-          </div>
-        )}
 
         {/* Error Display */}
         {error && (
