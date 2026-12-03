@@ -2,11 +2,21 @@ import firebase_admin
 from firebase_admin import credentials
 import os
 import json
+import threading
 from django.conf import settings
 
 
+_init_lock = threading.Lock()
+
+
 def initialize_firebase():
-    if not firebase_admin._apps:
+    """Initialise the default Firebase app once (safe to call on every request)."""
+    if firebase_admin._apps:
+        return
+
+    with _init_lock:
+        if firebase_admin._apps:
+            return
 
         firebase_key = os.environ.get("FIREBASE_SERVICE_ACCOUNT")
 

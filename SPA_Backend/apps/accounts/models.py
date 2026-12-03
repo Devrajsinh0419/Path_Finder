@@ -9,6 +9,21 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 class UserManager(BaseUserManager):
+    def get_by_natural_key(self, email):
+        """Look up the login email case-insensitively.
+
+        Registration already rejects case-only duplicates, so typing "Foo@x.com"
+        at signup and "foo@x.com" at login must reach the same account. An exact
+        match wins first, in case older data holds case-only duplicates.
+        """
+        try:
+            return self.get(email=email)
+        except self.model.DoesNotExist:
+            user = self.filter(email__iexact=email).order_by("id").first()
+            if user is None:
+                raise
+            return user
+
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError("The Email field must be set")

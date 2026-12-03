@@ -1,5 +1,4 @@
 from rest_framework.permissions import AllowAny
-from urllib3 import request
 from .serializers import RegisterSerializer, MyTokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.views import APIView
@@ -9,14 +8,11 @@ from rest_framework import generics, status
 from firebase_admin import auth as firebase_auth
 from .permissions import IsProfileCompleted
 from .serializers import ProfileCompletionSerializer
+from .throttles import LoginRateThrottle, RegisterRateThrottle, GoogleAuthRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 import logging
 from django.contrib.auth import get_user_model
-import firebase_admin
-from firebase_admin import credentials, auth as firebase_auth
 from .firebase import initialize_firebase
-
-initialize_firebase()
 
 
 logger = logging.getLogger(__name__)
@@ -25,31 +21,19 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
     authentication_classes = []
-
-    def dispatch(self, request, *args, **kwargs):
-        return super().dispatch(request, *args, **kwargs)
+    throttle_classes = [RegisterRateThrottle]
 
     def create(self, request, *args, **kwargs):
-        print("=" * 50)
-        print("REGISTRATION REQUEST")
-        print("=" * 50)
-        print(f"Request data: {request.data}")
-        print(f"Request content type: {request.content_type}")
-        print(f"Request method: {request.method}")
-        print("=" * 50)
-        
+        # Never log request.data here: it contains the plaintext password.
         serializer = self.get_serializer(data=request.data)
-        
+
         if not serializer.is_valid():
-            print("VALIDATION ERRORS:")
-            print(serializer.errors)
-            print("=" * 50)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             user = serializer.save()
-            print(f"User created successfully: {user.email}")
-            
+            logger.info("User registered: id=%s", user.id)
+
             # Generate JWT tokens
             refresh = RefreshToken.for_user(user)
             
@@ -68,22 +52,17 @@ class RegisterView(generics.CreateAPIView):
                 }
             }
             
-            print(f"Sending response: {response_data}")
-            print("=" * 50)
-            
             return Response(response_data, status=status.HTTP_201_CREATED)
-            
-        except Exception as e:
-            print(f"ERROR creating user: {str(e)}")
-            print("=" * 50)
-            import traceback
-            traceback.print_exc()
+
+        except Exception:
+            logger.exception("User registration failed")
             return Response({
-                "error": str(e)
+                "error": "Registration failed. Please try again."
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class MyTokenObtainPairView(TokenObtainPairView):
     serializer_class = MyTokenObtainPairSerializer
+    throttle_classes = [LoginRateThrottle]
 
 class CompleteProfileView(APIView):
     permission_classes = [IsAuthenticated]
@@ -133,7 +112,6 @@ class CompleteProfileView(APIView):
                 status=status.HTTP_200_OK
             )
     
-        print("Serializer errors:", serializer.errors)  # Debug log
         return Response(
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
@@ -172,17 +150,19 @@ class UserProfileView(APIView):
                     "is_completed": profile.is_completed,
                 }
             }, status=status.HTTP_200_OK)
-        except Exception as e:
+        except Exception:
+            logger.exception("Failed to load user profile")
             return Response(
-                {"error": str(e)},
+                {"error": "Failed to load profile"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-        
+
 User = get_user_model()
 
 class GoogleAuthView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [GoogleAuthRateThrottle]
 
     def post(self, request):
         token = request.data.get("idToken") or request.data.get("token")
@@ -193,14 +173,42 @@ class GoogleAuthView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Initialise lazily so a missing/invalid service account only breaks Google
+        # sign-in instead of preventing the whole backend from starting.
+        try:
+            initialize_firebase()
+        except Exception:
+            logger.exception("Firebase initialisation failed")
+            return Response(
+                {"error": "Google sign-in is temporarily unavailable"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
         try:
             decoded_token = firebase_auth.verify_id_token(token)
+        except Exception:
+            logger.warning("Rejected invalid Google ID token", exc_info=True)
+            return Response(
+                {"error": "Invalid Google token"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
+        try:
             email = decoded_token.get("email")
-            name = decoded_token.get("name", "").strip()
+            # Firebase also issues tokens for unverified emails (e.g. the email/password
+            # provider). Trusting those would let anyone log into an existing account by
+            # signing up in Firebase with the victim's address.
+            if not decoded_token.get("email_verified", False):
+                return Response(
+                    {"error": "Google account email is not verified"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            name = (decoded_token.get("name") or "").strip()
             name_parts = name.split()
-            first_name = name_parts[0] if name_parts else ""
-            last_name = " ".join(name_parts[1:]) if len(name_parts) > 1 else ""
+            # User.first_name/last_name are max_length=30.
+            first_name = (name_parts[0] if name_parts else "")[:30]
+            last_name = (" ".join(name_parts[1:]) if len(name_parts) > 1 else "")[:30]
 
             if not email:
                 return Response(
@@ -208,14 +216,30 @@ class GoogleAuthView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            user, created = User.objects.get_or_create(
-                email=email,
-                defaults={
-                    "first_name": first_name,
-                    "last_name": last_name,
-                    "role": "student",
-                }
-            )
+            # Match case-insensitively so "Foo@gmail.com" (password signup) and
+            # "foo@gmail.com" (Google) are the same account, not two.
+            user = User.objects.filter(email__iexact=email).order_by("id").first()
+            created = False
+            if user is None:
+                user, created = User.objects.get_or_create(
+                    email=email,
+                    defaults={
+                        "first_name": first_name,
+                        "last_name": last_name,
+                        "role": "student",
+                    }
+                )
+
+            if not user.is_active:
+                return Response(
+                    {"error": "This account has been disabled"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            if created:
+                # Google-only accounts must not be usable with a password login.
+                user.set_unusable_password()
+                user.save(update_fields=["password"])
 
             # Backfill profile names for existing users if missing.
             if not created:
@@ -248,9 +272,9 @@ class GoogleAuthView(APIView):
                 "is_new_user": created
             })
 
-        except Exception as e:
+        except Exception:
             logger.exception("Google authentication failed")
             return Response(
-                {"error": f"Invalid Google token: {str(e)}"},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Google sign-in failed"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
