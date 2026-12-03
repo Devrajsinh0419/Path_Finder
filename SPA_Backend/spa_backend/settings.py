@@ -37,7 +37,19 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = ["*", ".onrender.com", "localhost", "127.0.0.1"]
+def _env_list(name, default):
+    """Read a comma-separated env var into a list, falling back to `default`."""
+    raw = os.getenv(name, "")
+    items = [item.strip() for item in raw.split(",") if item.strip()]
+    return items or list(default)
+
+
+# Never use "*" here: it allows Host-header injection. Extra hosts (e.g. a custom
+# domain) can be added with the ALLOWED_HOSTS env var (comma-separated).
+ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", [".onrender.com", "localhost", "127.0.0.1"])
+_render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 
 
 # Application definition
@@ -74,8 +86,20 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
+# Only the known frontends may call the API from a browser. Override/extend with the
+# CORS_ALLOWED_ORIGINS env var (comma-separated, full origins incl. scheme).
+CORS_ALLOWED_ORIGINS = _env_list("CORS_ALLOWED_ORIGINS", [
+    "https://path-finder-five-eta.vercel.app",
+    "https://pathfinder-4d7df.web.app",
+    "https://pathfinder-4d7df.firebaseapp.com",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+])
+# The SPA authenticates with Bearer tokens, not cookies, so credentialed CORS is not needed.
+CORS_ALLOW_CREDENTIALS = False
 CSRF_TRUSTED_ORIGINS = [ "http://localhost:5173","http://localhost:3000","http://127.0.0.1:5173","https://*.onrender.com",]
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True  # Set to True in production with HTTPS
@@ -125,7 +149,16 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    # Used by the throttles on the public auth endpoints (see apps/accounts/throttles.py).
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '10/min',
+        'register': '20/hour',
+        'google_auth': '30/min',
+    },
 }
+
+# Largest single result PDF accepted by the upload endpoint.
+MAX_RESULT_PDF_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
 SIMPLE_JWT = {
