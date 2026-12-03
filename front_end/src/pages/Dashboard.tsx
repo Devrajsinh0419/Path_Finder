@@ -2,15 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import Stars from '@/components/Stars';
-import { 
-  TrendingUp, 
-  BookOpen, 
-  Target, 
-  AlertCircle,
-  Upload,
-  Star
-} from 'lucide-react';
+import Wordmark from '@/components/Wordmark';
 import { toast } from '@/components/ui/use-toast';
 import { ProfileModal } from '@/components/ProfileModal';
 
@@ -68,10 +60,10 @@ export function Dashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-accent mx-auto"></div>
-          <p className="mt-4 text-sm sm:text-base text-muted-foreground">Loading your dashboard...</p>
+      <div className="flex min-h-screen items-center justify-center px-4" role="status">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-foreground/20 border-t-foreground" />
+          <p className="text-muted-foreground">Loading your dashboard…</p>
         </div>
       </div>
     );
@@ -79,223 +71,155 @@ export function Dashboard() {
 
   if (!analysis?.has_results) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 sm:px-6">
-        <div className="text-center max-w-md">
-          <Upload className="w-12 h-12 sm:w-16 sm:h-16 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-xl sm:text-2xl font-bold mb-2">No Results Yet</h2>
-          <p className="text-sm sm:text-base text-muted-foreground mb-6">
-            Upload your grade sheet to get personalized career recommendations and track your progress
+      <div className="flex min-h-screen items-center justify-center px-5">
+        <div className="flex max-w-md flex-col items-center gap-5 text-center">
+          <p className="pen-label">Nothing to read yet</p>
+          <h1 className="text-4xl leading-tight">Hand in your first grade sheet</h1>
+          <p className="text-secondary-foreground">
+            Upload your grade sheet to get personalized career recommendations and track your progress.
           </p>
-          <Button
-            onClick={() => navigate('/upload-results')}
-            variant="accent"
-            size="lg"
-            className="w-full sm:w-auto"
-          >
-            Upload Grade Sheet
+          <Button onClick={() => navigate('/upload-results')} size="lg" className="w-full sm:w-auto">
+            Upload grade sheet
           </Button>
         </div>
       </div>
     );
   }
 
+  const recommendation = analysis.domain_recommendation;
+
   return (
-    <div className="min-h-screen bg-gray p-3 sm:p-4 md:p-6">
-      <div className="max-w-7xl mx-auto">
-        <Stars />
-        
-        {/* Header with Profile Icon - Mobile Optimized */}
-        <div className="mb-6 sm:mb-8 flex items-start sm:items-center justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-1 sm:mb-2 truncate">
-              Welcome back, {user?.first_name || 'Student'}!
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Here's your academic performance overview
-            </p>
-          </div>
-          
-          {/* Profile Icon Button - Responsive */}
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Wordmark to="/dashboard" />
           <button
             onClick={() => setShowProfile(true)}
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-accent to-accent/50 flex items-center justify-center hover:scale-110 transition-transform shadow-lg hover:shadow-accent/50 flex-shrink-0"
-            title="View Profile"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary font-display text-lg font-semibold text-primary-foreground hover:bg-primary/90"
+            aria-label="View profile"
           >
-            <span className="text-lg sm:text-xl font-bold text-white">
-              {user?.first_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase()}
-            </span>
+            {user?.first_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase()}
           </button>
         </div>
+      </header>
 
-        {/* Main Stats - Mobile: 1 column, Tablet: 2 columns, Desktop: 3 columns */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
-          {/* CGPA Card */}
-          <div className="backdrop-blur-2xl rounded-xl sm:rounded-2xl p-5 sm:p-8 shadow-lg glass-card-strong border border-white/30">
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <h3 className="text-base sm:text-lg font-semibold">CGPA</h3>
-              <Star className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
-            </div>
-            <p className="text-3xl sm:text-4xl font-bold text-accent">{analysis.cgpa}</p>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-2">
-              Based on {analysis.total_subjects} subjects
-            </p>
-          </div>
-
-          {/* Recommended Domain */}
-          <div className="backdrop-blur-2xl rounded-xl sm:rounded-2xl p-5 sm:p-8 shadow-lg glass-card-strong border border-white/30">
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <h3 className="text-base sm:text-lg font-semibold">Best Match</h3>
-              <Target className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-accent break-words">
-              {analysis.domain_recommendation?.recommended_domain}
-            </p>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-2">
-              Based on your strengths
-            </p>
-          </div>
-
-          {/* Strong Subject */}
-          <div className="backdrop-blur-2xl rounded-xl sm:rounded-2xl p-5 sm:p-8 shadow-lg glass-card-strong border border-white/30 sm:col-span-2 lg:col-span-1">
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <h3 className="text-base sm:text-lg font-semibold">Top Performer</h3>
-              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-accent" />
-            </div>
-            <p className="text-base sm:text-lg font-semibold break-words">
-              {analysis.domain_recommendation?.strong_subjects?.[0] || 'N/A'}
-            </p>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-2">
-              Your strongest subject
-            </p>
-          </div>
+      <main className="mx-auto flex max-w-6xl flex-col gap-12 px-5 py-10 sm:px-8 md:py-14">
+        <div className="flex flex-col gap-2">
+          <p className="pen-label">Your report</p>
+          <h1 className="text-4xl leading-tight md:text-5xl">
+            Welcome back, {user?.first_name || 'Student'}
+          </h1>
+          <p className="text-secondary-foreground">Here's your academic performance overview.</p>
         </div>
 
-        {/* Career Recommendations */}
-        <div className="backdrop-blur-2xl rounded-xl sm:rounded-2xl p-5 sm:p-8 shadow-lg glass-card-strong border border-white/30 mb-4 sm:mb-6">
-          <h3 className="text-lg sm:text-xl font-bold mb-4 flex items-center gap-2">
-            <Target className="w-5 h-5 sm:w-6 sm:h-6 text-accent" />
-            <span className="text-base sm:text-xl">Career Domain Recommendations</span>
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            {analysis.domain_recommendation?.top_domains.map((domain, index) => (
-              <div
-                key={index}
-                className="bg-accent/10 rounded-lg p-3 sm:p-4 border border-accent/20"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold text-sm sm:text-base truncate pr-2">{domain.domain}</span>
-                  <span className="text-xs sm:text-sm text-accent flex-shrink-0">#{index + 1}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 bg-background/50 rounded-full h-2">
-                    <div
-                      className="bg-accent h-2 rounded-full transition-all"
-                      style={{
-                        width: `${Math.min((domain.score / 500) * 100, 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="text-xs sm:text-sm text-muted-foreground flex-shrink-0">
-                    {domain.score}
+        {/* Summary */}
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-3">
+          <div className="flex flex-col gap-1 border-t-2 border-foreground pt-4">
+            <dt className="text-sm font-bold text-muted-foreground">CGPA</dt>
+            <dd className="font-display text-5xl font-medium leading-tight">{analysis.cgpa}</dd>
+            <dd className="text-sm text-muted-foreground">Based on {analysis.total_subjects} subjects</dd>
+          </div>
+          <div className="flex flex-col gap-1 border-t-2 border-foreground pt-4">
+            <dt className="text-sm font-bold text-muted-foreground">Best match</dt>
+            <dd className="break-words font-display text-3xl font-medium leading-tight">
+              <span className="gradient-text">{recommendation?.recommended_domain}</span>
+            </dd>
+            <dd className="text-sm text-muted-foreground">Based on your strengths</dd>
+          </div>
+          <div className="flex flex-col gap-1 border-t-2 border-foreground pt-4">
+            <dt className="text-sm font-bold text-muted-foreground">Top performer</dt>
+            <dd className="break-words font-display text-2xl font-medium leading-tight">
+              {recommendation?.strong_subjects?.[0] || 'N/A'}
+            </dd>
+            <dd className="text-sm text-muted-foreground">Your strongest subject</dd>
+          </div>
+        </dl>
+
+        {/* Career domain fit */}
+        <section className="grid grid-cols-1 gap-10 border border-border bg-card p-6 sm:p-8 lg:grid-cols-[1fr_1.2fr]">
+          <div className="flex flex-col gap-4">
+            <h2 className="text-3xl leading-tight">Career domain recommendations</h2>
+            <p className="text-secondary-foreground">
+              Ranked by how well your subjects and skill-check answers fit each domain.
+            </p>
+            <div>
+              <Button onClick={() => navigate('/career-domains')}>View learning roadmap</Button>
+            </div>
+          </div>
+          <ol className="flex flex-col gap-5">
+            {recommendation?.top_domains.map((domain, index) => (
+              <li key={domain.domain} className="flex flex-col gap-2">
+                <div className={`flex items-baseline justify-between gap-3 ${index === 0 ? 'font-bold' : ''}`}>
+                  <span className="truncate">
+                    <span className="mr-2 font-display italic text-pen">{index + 1}.</span>
+                    {domain.domain}
                   </span>
+                  <span className="shrink-0 tabular-nums">{domain.score}</span>
                 </div>
-              </div>
+                <div className="h-2.5 bg-secondary">
+                  <div
+                    className="h-2.5 bg-primary"
+                    style={{ width: `${Math.min((domain.score / 500) * 100, 100)}%` }}
+                  />
+                </div>
+              </li>
             ))}
-          </div>
-          <Button
-            onClick={() => navigate('/career-domains')}
-            variant="accent"
-            className="mt-4 w-full sm:w-auto text-sm sm:text-base"
-          >
-            View Learning Roadmap
-          </Button>
-        </div>
+          </ol>
+        </section>
 
-        {/* Semester Progress */}
-        <div className="backdrop-blur-2xl rounded-xl sm:rounded-2xl p-5 sm:p-8 shadow-lg glass-card-strong border border-white/30 mb-4 sm:mb-6">
-          <h3 className="text-lg sm:text-xl font-bold mb-4">Semester-wise Progress</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 sm:gap-4">
+        {/* Semester progress */}
+        <section className="flex flex-col gap-5">
+          <h2 className="text-3xl leading-tight">Semester-wise progress</h2>
+          <ol className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 md:grid-cols-6">
             {analysis.semester_scores?.map((sem) => (
-              <div
-                key={sem.semester}
-                className={`${
-                  sem.has_data 
-                    ? 'bg-accent/10 border-accent/20' 
-                    : 'bg-muted/10 border-muted/20'
-                } border rounded-lg p-3 sm:p-4 text-center`}
-              >
-                <p className="text-xs sm:text-sm text-muted-foreground mb-2">
-                  Sem {sem.semester}
-                </p>
+              <li key={sem.semester} className="flex flex-col gap-1 border-t-2 border-foreground pt-3">
+                <span className="text-sm font-bold text-muted-foreground">Sem {sem.semester}</span>
                 {sem.has_data ? (
                   <>
-                    <p className="text-xl sm:text-2xl font-bold text-accent">{sem.score}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
-                      SGPA: {sem.sgpa}
-                    </p>
+                    <span className="font-display text-3xl font-medium leading-tight">{sem.score}</span>
+                    <span className="text-sm text-muted-foreground">SGPA {sem.sgpa}</span>
                   </>
                 ) : (
-                  <p className="text-xs sm:text-sm text-muted-foreground">Not uploaded</p>
+                  <span className="font-display text-lg italic text-muted-foreground">Not uploaded</span>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
           {analysis.semesters_uploaded && (
-            <p className="text-xs sm:text-sm text-muted-foreground mt-4">
-              {analysis.total_semesters} of 6 semesters uploaded
-            </p>
+            <p className="text-sm text-muted-foreground">{analysis.total_semesters} of 6 semesters uploaded</p>
           )}
-        </div>
+        </section>
 
-        {/* Areas for Improvement */}
-        {analysis.domain_recommendation?.weak_areas && analysis.domain_recommendation.weak_areas.length > 0 && (
-          <div className="backdrop-blur-2xl rounded-xl sm:rounded-2xl p-5 sm:p-8 shadow-lg glass-card-strong border border-white/30 mb-4 sm:mb-6">
-            <h3 className="text-lg sm:text-xl font-bold mb-4 flex items-center gap-2">
-              <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-500" />
-              <span className="text-base sm:text-xl">Areas for Improvement</span>
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {analysis.domain_recommendation.weak_areas.map((area, index) => (
-                <div
-                  key={index}
-                  className="bg-yellow-500/10 rounded-lg p-3 sm:p-4 border border-yellow-500/20"
-                >
-                  <p className="font-medium text-sm sm:text-base break-words">{area}</p>
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                    Focus on improving this subject
-                  </p>
-                </div>
-              ))}
+        {/* Areas for improvement */}
+        {recommendation?.weak_areas && recommendation.weak_areas.length > 0 && (
+          <section className="flex flex-col gap-5 border-t border-border pt-8">
+            <div className="flex flex-col gap-1">
+              <p className="pen-label">Needs work</p>
+              <h2 className="text-3xl leading-tight">Areas for improvement</h2>
             </div>
-          </div>
+            <ul className="grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recommendation.weak_areas.map((area) => (
+                <li key={area} className="flex flex-col gap-1">
+                  <span className="pen-underline break-words font-bold">{area}</span>
+                  <span className="text-sm text-muted-foreground">Focus on improving this subject</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
-        {/* Actions - Stack on mobile, side-by-side on desktop */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-          <Button
-            onClick={() => navigate('/upload-results')}
-            variant="outline"
-            className="w-full sm:w-auto text-sm sm:text-base"
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            Upload New Results
+        {/* Actions */}
+        <div className="flex flex-col gap-3 border-t border-border pt-8 sm:flex-row">
+          <Button onClick={() => navigate('/upload-results')} variant="outline" className="w-full sm:w-auto">
+            Upload new results
           </Button>
-          <Button
-            onClick={() => navigate('/resources')}
-            variant="outline"
-            className="w-full sm:w-auto text-sm sm:text-base"
-          >
-            <BookOpen className="w-4 h-4 mr-2" />
-            Browse Resources
+          <Button onClick={() => navigate('/resources')} variant="outline" className="w-full sm:w-auto">
+            Browse resources
           </Button>
         </div>
 
-        {/* Profile Modal */}
-        <ProfileModal 
-          isOpen={showProfile} 
-          onClose={() => setShowProfile(false)} 
-        />
-      </div>
+        <ProfileModal isOpen={showProfile} onClose={() => setShowProfile(false)} />
+      </main>
     </div>
   );
 }
