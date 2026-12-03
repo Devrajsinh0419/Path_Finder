@@ -6,7 +6,12 @@ import heroBg from '@/assets/hero-bg.png';
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 
-const navItems = ['Career', 'Resources', 'Performance', 'Profile'];
+const navItems = [
+  { label: 'Career', to: '/career-domains' },
+  { label: 'Resources', to: '/resources' },
+  { label: 'Performance', to: '/dashboard' },
+  { label: 'Profile', to: '/profile' },
+];
 
 interface AcademicProfile {
   full_name?: string;
@@ -102,11 +107,11 @@ const Profile = () => {
           <nav className="hidden md:flex items-center gap-6">
             {navItems.map((item) => (
               <Link
-                to={item === 'Profile' ? '/profile' : `/${item.toLowerCase()}`}
-                key={item}
+                to={item.to}
+                key={item.label}
                 className="text-foreground/70 hover:text-foreground transition-colors text-sm font-medium"
               >
-                {item}
+                {item.label}
               </Link>
             ))}
             {user && <span className="text-foreground/70">{user.first_name} {user.last_name}</span>}
@@ -124,7 +129,7 @@ const Profile = () => {
         <div className="glass-card p-6 mb-6 animate-fade-in-up">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-display text-2xl font-semibold">Your Profile</h2>
-            <Link to="/complete-profile">
+            <Link to="/input-details">
               <Button variant="outline" size="sm">
                 <Edit className="w-4 h-4 mr-2" />
                 {profileComplete ? 'Edit Profile' : 'Complete Profile'}
@@ -138,21 +143,6 @@ const Profile = () => {
             </div>
           ) : user ? (
             <div className="space-y-6">
-              {/* Debug Section */}
-              <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-4">
-                <p className="text-xs font-mono text-purple-400 mb-2">Debug Info:</p>
-                <p className="text-xs text-purple-300">Profile Complete: {String(profileComplete)}</p>
-                <p className="text-xs text-purple-300">Academic Profile Exists: {academicProfile ? 'Yes' : 'No'}</p>
-                {academicProfile && (
-                  <>
-                    <p className="text-xs text-purple-300">Full Name: {academicProfile.full_name || 'null'}</p>
-                    <p className="text-xs text-purple-300">Enrollment: {academicProfile.enrollment_no || 'null'}</p>
-                    <p className="text-xs text-purple-300">College: {academicProfile.college_name || 'null'}</p>
-                    <p className="text-xs text-purple-300">Semester: {academicProfile.current_semester || 'null'}</p>
-                  </>
-                )}
-              </div>
-
               {/* Personal Information */}
               <div>
                 <h3 className="text-sm font-semibold text-accent mb-4 uppercase tracking-wider">
@@ -223,7 +213,7 @@ const Profile = () => {
                       <p className="text-sm text-yellow-600/80 dark:text-yellow-400/80 mb-4">
                         Complete your academic profile to unlock personalized recommendations and track your progress.
                       </p>
-                      <Link to="/complete-profile">
+                      <Link to="/input-details">
                         <Button variant="default" size="sm" className="bg-yellow-600 hover:bg-yellow-700">
                           Complete Profile Now
                         </Button>
