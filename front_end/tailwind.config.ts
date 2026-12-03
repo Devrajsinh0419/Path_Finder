@@ -18,57 +18,77 @@ module.exports = {
     },  
     extend: {
       colors: {
-        /* Base */
-        background: "hsl(253.6,100%,95.7%)",
-        foreground: "hsl(240 15% 12%)",
+        /* Report Card theme: navy ink on warm paper, a red pen for notes,
+           a highlighter for emphasis. */
+        background: "hsl(42 56% 96%)",       /* paper  #FBF8F1 */
+        foreground: "hsl(216 41% 18%)",      /* ink    #1B2A41 */
 
         /* Surfaces */
         card: {
           DEFAULT: "hsl(0 0% 100%)",
-          foreground: "hsl(240 15% 12%)",
+          foreground: "hsl(216 41% 18%)",
         },
         popover: {
           DEFAULT: "hsl(0 0% 100%)",
-          foreground: "hsl(240 15% 12%)",
+          foreground: "hsl(216 41% 18%)",
         },
 
         /* Brand */
         primary: {
-          DEFAULT: "hsl(262 83% 58%)",
-          foreground: "hsl(0 0% 100%)",
+          DEFAULT: "hsl(216 41% 18%)",       /* ink */
+          foreground: "hsl(42 56% 96%)",
         },
         accent: {
-          DEFAULT: "hsl(262 70% 65%)",
+          DEFAULT: "hsl(216 45% 33%)",       /* lighter ink for emphasis #2E4A7A */
+          foreground: "hsl(42 56% 96%)",
+        },
+        pen: {
+          DEFAULT: "hsl(4 63% 44%)",         /* red pen #B8322A */
           foreground: "hsl(0 0% 100%)",
         },
+        highlight: "hsl(51 88% 72%)",        /* highlighter #F6E27A */
 
         /* UI */
         secondary: {
-          DEFAULT: "hsl(240 16% 96%)",
-          foreground: "hsl(240 10% 40%)",
+          DEFAULT: "hsl(43 46% 92%)",        /* deeper paper #F4EFE3 */
+          foreground: "hsl(223 20% 35%)",
         },
         muted: {
-          DEFAULT: "hsl(240 16% 95%)",
-          foreground: "hsl(240 8% 45%)",
+          DEFAULT: "hsl(43 46% 92%)",
+          foreground: "hsl(219 12% 40%)",    /* #5B6474, 5.6:1 on paper */
         },
         destructive: {
-          DEFAULT: "hsl(0 84% 60%)",
-          foreground: "hsl(0 0% 98%)",
+          DEFAULT: "hsl(4 63% 44%)",
+          foreground: "hsl(0 0% 100%)",
         },
 
         /* Form */
-        border: "hsl(240 14% 90%)",
-        input: "hsl(240 14% 94%)",
-        ring: "hsl(262 83% 58%)",
+        border: "hsl(41 22% 81%)",           /* ruled line #D9D2C3 */
+        input: "hsl(41 22% 76%)",
+        ring: "hsl(216 45% 33%)",
 
         /* Utility */
-        gray: "#F4F5FB",
+        gray: "hsl(43 46% 92%)",
+        glass: {
+          DEFAULT: "hsl(0 0% 100%)",
+          border: "hsl(41 22% 81%)",
+        },
+      },
+
+      fontFamily: {
+        sans: ["'Atkinson Hyperlegible'", "Verdana", "system-ui", "sans-serif"],
+        display: ["Newsreader", "Georgia", "'Times New Roman'", "serif"],
+        serif: ["Newsreader", "Georgia", "'Times New Roman'", "serif"],
       },
 
       borderRadius: {
         lg: "0.5rem",
         md: "calc(0.5rem - 2px)",
         sm: "calc(0.5rem - 4px)",
+        /* Paper cards: keep corners crisp everywhere. */
+        xl: "0.5rem",
+        "2xl": "0.625rem",
+        "3xl": "0.75rem",
       },
 
 
@@ -99,9 +119,6 @@ module.exports = {
         "fade-in-up": "fade-in-up 0.6s ease-out",
       },
 
-      fontFamily: {
-        display: ["Space Grotesk", "sans-serif"],
-      },
     },
   },
   plugins: [require("tailwindcss-animate")],
