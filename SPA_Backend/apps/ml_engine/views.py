@@ -1,33 +1,30 @@
-from django.shortcuts import render
-from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from .service import recommend_career
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.accounts.permissions import IsProfileCompleted
-from apps.academics.models import SemesterResult
-from .feature_builder import build_feature_vector
-from .predictor import predict_domain
+from apps.academics.models import SemesterResult, StudentProfile
 
 
 class CareerRecommendationView(APIView):
     permission_classes = [IsAuthenticated, IsProfileCompleted]
 
     def get(self, request):
-        marks = StudentMark.objects.filter(student=request.user)
+        # Previously queried an undefined `StudentMark` model (NameError -> 500 on
+        # every call). Use the same results + analysis the dashboard uses.
+        from apps.academics.views import StudentAnalysisView
 
-        if not marks.exists():
+        results = SemesterResult.objects.filter(student=request.user).order_by('semester', 'subject')
+
+        if not results.exists():
             return Response({"error": "No academic data found"}, status=400)
 
-        feature_vector = build_feature_vector(marks)
-        domain, confidence = predict_domain(feature_vector)
+        profile = StudentProfile.objects.filter(user=request.user).first()
+        recommendation = StudentAnalysisView().analyze_domain(results, profile)
 
         return Response({
-            "recommended_domain": domain,
-            "confidence": confidence
+            "recommended_domain": recommendation["recommended_domain"],
+            "confidence": recommendation["confidence"]
         })
 
 
