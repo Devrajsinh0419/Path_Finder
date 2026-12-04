@@ -1,7 +1,9 @@
 #views.py
-from urllib import request
-from django.shortcuts import render
-from numpy import rint
+import ipaddress
+import logging
+
+from django.conf import settings
+from django.db import transaction
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -9,19 +11,34 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.parsers import MultiPartParser, FormParser
 
-import re
-
 from .models import ProctoringEvent, SemesterResult, StudentProfile
-from .serializers import ProctoringEventSerializer, SemesterResultSerializer, StudentProfileSerializer
-from apps.ml_engine.predictor import predict_domain
-from apps.academics.pdf_extractor import extract_grades_from_pdf
+from .serializers import (
+    ManualMarksSerializer,
+    ProctoringEventSerializer,
+    SemesterResultSerializer,
+    StudentProfileSerializer,
+)
+from apps.academics.pdf_extractor import GradeSheetError, extract_grades_from_pdf
+
+logger = logging.getLogger(__name__)
+
+
+def _valid_ip(value):
+    try:
+        return str(ipaddress.ip_address((value or "").strip()))
+    except ValueError:
+        return None
 
 
 def _get_client_ip(request):
+    # X-Forwarded-For is client-controlled; only store it if it is a real IP address,
+    # otherwise saving it into the GenericIPAddressField (inet on Postgres) fails.
     forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
     if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+        ip = _valid_ip(forwarded_for.split(",")[0])
+        if ip:
+            return ip
+    return _valid_ip(request.META.get("REMOTE_ADDR"))
 
 
 class SemesterResultCreateView(generics.CreateAPIView):
@@ -147,12 +164,22 @@ class UploadResultPDFView(APIView):
 
     
     def post(self, request):
-        print("FILES:", request.FILES)
-        print("DATA:", request.data)
+        max_size = settings.MAX_RESULT_PDF_SIZE
 
-        uploaded_semesters = []
-        total_subjects = 0
+        # Refuse oversized request bodies before Django parses and spools them to disk.
+        try:
+            content_length = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            content_length = 0
+        if content_length > max_size * 6 + 1024 * 1024:
+            return Response(
+                {"error": "Upload is too large"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
+        # Phase 1: validate and parse every file before touching the database, so a
+        # bad file can't leave earlier semesters deleted or half-written.
+        extracted_by_sem = {}
         for sem in range(1, 7):
             field = f"semester_{sem}"
             if field not in request.FILES:
@@ -166,12 +193,54 @@ class UploadResultPDFView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
+            if pdf_file.size > max_size:
+                return Response(
+                    {"error": f"Semester {sem} file must be smaller than {max_size // (1024 * 1024)} MB"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            header = pdf_file.read(5)
+            pdf_file.seek(0)
+            if header != b"%PDF-":
+                return Response(
+                    {"error": f"Semester {sem} file is not a valid PDF"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             try:
                 extracted = extract_grades_from_pdf(pdf_file)
-                print(f"[DEBUG] Extracted data for semester {sem}:", extracted)
+            except GradeSheetError as e:
+                return Response(
+                    {"error": f"Semester {sem} failed: {e}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            except Exception:
+                logger.exception("Failed to parse result PDF for semester %s", sem)
+                return Response(
+                    {"error": f"Semester {sem} failed: could not read this PDF"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-                if not extracted:
-                    raise ValueError("PDF parsed but no grade data found (unsupported format)")
+            if not extracted:
+                return Response(
+                    {"error": f"Semester {sem} failed: no grade data found (unsupported format)"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            extracted_by_sem[sem] = extracted
+
+        if not extracted_by_sem:
+            return Response(
+                {"error": "No valid PDFs uploaded"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Phase 2: replace the stored results for the uploaded semesters atomically.
+        uploaded_semesters = []
+        total_subjects = 0
+        subject_max_length = SemesterResult._meta.get_field("subject").max_length
+
+        with transaction.atomic():
+            for sem, extracted in extracted_by_sem.items():
                 SemesterResult.objects.filter(
                     student=request.user,
                     semester=sem
@@ -180,17 +249,18 @@ class UploadResultPDFView(APIView):
                 saved_subjects = []
 
                 for item in extracted:
+                    subject = item["subject"][:subject_max_length]
                     marks = self.grade_to_marks(item["grade"])
 
                     SemesterResult.objects.update_or_create(
                         student=request.user,
                         semester=sem,
-                        subject=item["subject"],
+                        subject=subject,
                         defaults={'marks': marks}
                     )
 
                     saved_subjects.append({
-                        "subject": item["subject"],
+                        "subject": subject,
                         "grade": item["grade"],
                         "marks": marks
                     })
@@ -203,32 +273,18 @@ class UploadResultPDFView(APIView):
 
                 total_subjects += len(saved_subjects)
 
-            except Exception as e:
-                import traceback
-                traceback.print_exc()
-                return Response(
-                    {"error": f"Semester {sem} failed: {str(e)}"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-        if not uploaded_semesters:
-            return Response(
-                {"error": "No valid PDFs uploaded"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        marks_map = {}
-        for r in SemesterResult.objects.filter(student=request.user):
-            marks_map[r.subject.upper()] = r.marks
-
-        prediction = predict_domain(marks_map)
+        # Same recommendation the dashboard shows (previously this passed raw subject
+        # names to the domain model, which expects domain scores).
+        results = SemesterResult.objects.filter(student=request.user).order_by('semester', 'subject')
+        profile = StudentProfile.objects.filter(user=request.user).first()
+        domain_recommendation = StudentAnalysisView().analyze_domain(results, profile)
 
         return Response(
             {
                 "message": "Results processed successfully",
                 "uploaded_semesters": uploaded_semesters,
                 "total_subjects": total_subjects,
-                "domain_recommendation": prediction
+                "domain_recommendation": domain_recommendation
             },
             status=status.HTTP_200_OK
         )
@@ -241,7 +297,12 @@ class UploadResultPDFView(APIView):
             "B+": 65,
             "B": 55,
             "P": 45,
-            "F": 30
+            "F": 30,
+            # Fail variants accepted by the extractor; without these they fell
+            # through to the default and scored 50 (higher than a pass).
+            "F1": 30,
+            "F2": 30,
+            "F3": 30,
         }
         return grade_map.get(grade, 50)
 
@@ -334,12 +395,10 @@ class StudentAnalysisView(APIView):
                 "total_subjects": results.count()
             }, status=status.HTTP_200_OK)
             
-        except Exception as e:
-            print(f"Error fetching analysis: {str(e)}")
-            import traceback
-            traceback.print_exc()
+        except Exception:
+            logger.exception("Error fetching analysis")
             return Response(
-                {"error": str(e)},
+                {"error": "Failed to load analysis"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
     
@@ -440,8 +499,6 @@ class StudentAnalysisView(APIView):
             else:
                 marks_map[category] = 0
         
-        print(f"Marks map for prediction: {marks_map}")  # Debug log
-        
         raw_assessment_scores = getattr(profile, "assessment_domain_scores", {}) if profile else {}
         assessment_map = self._normalize_domain_scores(raw_assessment_scores)
         has_assessment_data = any(score > 0 for score in assessment_map.values())
@@ -466,14 +523,16 @@ class StudentAnalysisView(APIView):
                 'game_dev': 'Game Development'
             }
             
-            recommended_domain = domain_name_mapping.get(prediction, 'Software Engineering')
-            
             # If model confidence is weak, rely on blended-score fallback.
             if confidence < 35:
                 top_feature_score = max(model_features.values())
                 if top_feature_score > 0:
                     prediction = max(model_features.items(), key=lambda item: item[1])[0]
                     confidence = round(top_feature_score, 2)
+
+            # Resolved after the fallback so the domain shown matches the confidence
+            # (previously the low-confidence model label was kept with the fallback score).
+            recommended_domain = domain_name_mapping.get(prediction, 'Software Engineering')
 
             # Create top domains list from blended domain scores
             sorted_categories = sorted(model_features.items(), key=lambda x: x[1], reverse=True)
@@ -486,11 +545,9 @@ class StudentAnalysisView(APIView):
                 if score > 0
             ]
             
-        except Exception as e:
-            print(f"ML prediction error: {str(e)}")
-            import traceback
-            traceback.print_exc()
-            
+        except Exception:
+            logger.exception("ML prediction error")
+
             # Fallback to keyword-based recommendation
             domain_keywords = {
                 'AI/ML': ['machine learning', 'artificial intelligence', 'data mining', 'neural', 'deep learning'],
@@ -541,75 +598,58 @@ class StudentAnalysisView(APIView):
         }
 
 
-    
-    def marks_to_grade(self, marks):
-        """Convert marks to grade"""
-        if marks >= 90:
-            return 'O'
-        elif marks >= 80:
-            return 'A+'
-        elif marks >= 70:
-            return 'A'
-        elif marks >= 60:
-            return 'B+'
-        elif marks >= 50:
-            return 'B'
-        elif marks >= 40:
-            return 'P'
-        else:
-            return 'F'
-    
 class ManualMarksEntryView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
         """Save manually entered marks"""
-        try:
-            semester = request.data.get('semester')
-            subjects = request.data.get('subjects', [])
-
-            if not semester or not subjects:
-                return Response(
-                    {"error": "Semester and subjects are required"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            # Delete existing results for this semester
-            SemesterResult.objects.filter(
-                student=request.user,
-                semester=semester
-            ).delete()
-
-            # Save new results
-            saved_subjects = []
-            for subject_data in subjects:
-                result = SemesterResult.objects.create(
-                    student=request.user,
-                    semester=semester,
-                    subject=subject_data['subject'],
-                    marks=subject_data['marks']
-                )
-                saved_subjects.append({
-                    'subject': result.subject,
-                    'marks': result.marks,
-                    'grade': subject_data['grade']
-                })
-
-            return Response({
-                "message": f"Marks for Semester {semester} saved successfully",
-                "semester": semester,
-                "subjects_saved": len(saved_subjects),
-                "subjects": saved_subjects
-            }, status=status.HTTP_201_CREATED)
-
-        except Exception as e:
-            print(f"Error saving manual marks: {str(e)}")
-            import traceback
-            traceback.print_exc()
+        serializer = ManualMarksSerializer(data=request.data)
+        if not serializer.is_valid():
             return Response(
-                {"error": str(e)},
+                {
+                    "error": "Invalid marks data. Semester must be 1-6 and marks 0-100.",
+                    "details": serializer.errors,
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        semester = serializer.validated_data['semester']
+        subjects = serializer.validated_data['subjects']
+
+        try:
+            # Replace the semester atomically: if any row fails, the old data stays.
+            with transaction.atomic():
+                SemesterResult.objects.filter(
+                    student=request.user,
+                    semester=semester
+                ).delete()
+
+                saved_subjects = []
+                for subject_data in subjects:
+                    result = SemesterResult.objects.create(
+                        student=request.user,
+                        semester=semester,
+                        subject=subject_data['subject'],
+                        marks=subject_data['marks']
+                    )
+                    saved_subjects.append({
+                        'subject': result.subject,
+                        'marks': result.marks,
+                        'grade': subject_data.get('grade', '')
+                    })
+        except Exception:
+            logger.exception("Error saving manual marks")
+            return Response(
+                {"error": "Failed to save marks"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+        return Response({
+            "message": f"Marks for Semester {semester} saved successfully",
+            "semester": semester,
+            "subjects_saved": len(saved_subjects),
+            "subjects": saved_subjects
+        }, status=status.HTTP_201_CREATED)
         
 
 class HealthCheckView(APIView):

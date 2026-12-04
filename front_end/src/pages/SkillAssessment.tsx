@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Brain, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import FlowLayout from "@/components/FlowLayout";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/components/ui/use-toast";
@@ -1306,10 +1305,10 @@ const SkillAssessment = () => {
 
   if (loadingSkill) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background px-4">
-        <div className="text-center">
-          <div className="w-10 h-10 border-2 border-accent/20 border-t-accent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-sm text-muted-foreground">Preparing your adaptive assessment...</p>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4" role="status">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-foreground/20 border-t-foreground" />
+          <p className="text-muted-foreground">Preparing your adaptive assessment…</p>
         </div>
       </div>
     );
@@ -1317,155 +1316,135 @@ const SkillAssessment = () => {
 
   if (finalResult) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-2xl glass-card-strong rounded-2xl p-6 sm:p-8">
-          <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded-full bg-accent/20 flex items-center justify-center mx-auto mb-4">
-              <Trophy className="w-7 h-7 text-accent" />
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold mb-2">Assessment Result</h1>
-            <p className="text-muted-foreground text-sm sm:text-base">
-              Skills tested: <span className="font-semibold text-foreground">{activeSkillLabel}</span>
-            </p>
+      <FlowLayout
+        eyebrow="Skill check · result"
+        title="Assessment result"
+        intro={<>Skills tested: <span className="font-bold text-foreground">{activeSkillLabel}</span></>}
+      >
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-3 animate-fade-in-up">
+          <div className="flex flex-col gap-1 border-t-2 border-foreground pt-4">
+            <dt className="text-sm font-bold text-muted-foreground">Highest level reached</dt>
+            <dd className="font-display text-3xl font-medium leading-tight">
+              <span className="gradient-text">{finalResult.levelInfo.label}</span>
+            </dd>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-            <div className="rounded-xl border border-border/40 p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Highest Level Reached</p>
-              <p className="text-lg font-semibold">{finalResult.levelInfo.label}</p>
-            </div>
-            <div className="rounded-xl border border-border/40 p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Correct Answers</p>
-              <p className="text-lg font-semibold">
-                {finalResult.correctAnswers}/{finalResult.totalQuestions}
-              </p>
-            </div>
-            <div className="rounded-xl border border-border/40 p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Accuracy</p>
-              <p className="text-lg font-semibold">{finalResult.accuracy}%</p>
-            </div>
+          <div className="flex flex-col gap-1 border-t-2 border-foreground pt-4">
+            <dt className="text-sm font-bold text-muted-foreground">Correct answers</dt>
+            <dd className="font-display text-4xl font-medium leading-tight tabular-nums">
+              {finalResult.correctAnswers}/{finalResult.totalQuestions}
+            </dd>
           </div>
-
-          <div className="rounded-xl bg-accent/10 border border-accent/20 p-4 mb-8">
-            <p className="text-sm sm:text-base">{finalResult.levelInfo.description}</p>
-            {finalResult.terminatedReason && (
-              <p className="text-sm sm:text-base text-destructive mt-2">{finalResult.terminatedReason}</p>
-            )}
+          <div className="flex flex-col gap-1 border-t-2 border-foreground pt-4">
+            <dt className="text-sm font-bold text-muted-foreground">Accuracy</dt>
+            <dd className="font-display text-4xl font-medium leading-tight tabular-nums">{finalResult.accuracy}%</dd>
           </div>
+        </dl>
 
-          <Button
-            className="w-full h-11 sm:h-12"
-            onClick={() => navigate("/upload-results")}
-            disabled={savingResult}
-          >
-            Continue to Upload Results
+        <div className="flex flex-col gap-2 border-l-2 border-pen pl-4">
+          <p className="font-display text-xl italic text-pen">{finalResult.levelInfo.description}</p>
+          {finalResult.terminatedReason && <p className="font-bold text-pen">{finalResult.terminatedReason}</p>}
+        </div>
+
+        <div className="border-t border-border pt-8">
+          <Button size="lg" className="w-full sm:w-auto" onClick={() => navigate("/upload-results")} disabled={savingResult}>
+            Continue to upload results
           </Button>
         </div>
-      </div>
+      </FlowLayout>
     );
   }
 
   if (!assessmentStarted || !currentQuestion) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-2xl glass-card-strong rounded-2xl p-6 sm:p-8">
-          <button
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
-            onClick={() => navigate("/input-details")}
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Back to Input Details
-          </button>
+      <FlowLayout
+        eyebrow="Skill check"
+        title="Adaptive skill test"
+        intro="Flow: start from medium, correct answer increases difficulty, wrong answer reduces it. Final rating is based on highest level reached."
+        onBack={() => navigate("/input-details")}
+        backLabel="Back to your details"
+      >
+        <div className="flex flex-col gap-1.5 animate-fade-in-up">
+          <label htmlFor="skills" className="text-sm font-bold">Skill for assessment</label>
+          <Input
+            id="skills"
+            value={skillsInput}
+            onChange={(event) => setSkillsInput(event.target.value)}
+            placeholder="e.g., Java, Python, JavaScript"
+            aria-describedby="skills-hint"
+          />
+          <p id="skills-hint" className="text-sm text-muted-foreground">
+            If multiple skills are entered, questions are randomly selected across those skills.
+          </p>
+        </div>
 
-          <div className="flex items-start gap-3 mb-6">
-            <div className="w-11 h-11 rounded-full bg-accent/20 flex items-center justify-center">
-              <Brain className="w-5 h-5 text-accent" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold">Adaptive Skill Test</h1>
-              <p className="text-muted-foreground text-sm mt-1">
-                Flow: start from medium, correct answer increases difficulty, wrong answer reduces it.
-                Final rating is based on highest level reached.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3 mb-8">
-            <Label htmlFor="skills">Skill for assessment</Label>
-            <Input
-              id="skills"
-              value={skillsInput}
-              onChange={(event) => setSkillsInput(event.target.value)}
-              placeholder="e.g., Java, Python, JavaScript"
-              className="h-11"
-            />
-            <p className="text-xs text-muted-foreground">
-              If multiple skills are entered, questions are randomly selected across those skills.
-            </p>
-          </div>
-
-          <Button className="w-full h-11 sm:h-12" onClick={handleStart}>
-            Start Assessment
+        <div className="border-t border-border pt-8">
+          <Button size="lg" className="w-full sm:w-auto" onClick={handleStart}>
+            Start assessment
           </Button>
         </div>
-      </div>
+      </FlowLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-3xl glass-card-strong rounded-2xl p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">Adaptive Assessment</h1>
-            <p className="text-sm text-muted-foreground">
-              Skills: <span className="font-semibold text-foreground">{activeSkillLabel}</span>
-            </p>
+    <FlowLayout
+      eyebrow={`Question ${questionNumber} of ${TOTAL_QUESTIONS}`}
+      title="Adaptive assessment"
+      intro={<>Skills: <span className="font-bold text-foreground">{activeSkillLabel}</span></>}
+    >
+      <div className="flex flex-col gap-3">
+        <Progress
+          value={progressValue}
+          className="h-1.5"
+          aria-label={`Question ${questionNumber} of ${TOTAL_QUESTIONS}`}
+        />
+        <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm">
+          <div className="flex gap-1.5">
+            <dt className="text-muted-foreground">Difficulty:</dt>
+            <dd className="font-bold">{DIFFICULTY_META[difficulty]}</dd>
           </div>
-          <div className="text-xs sm:text-sm px-3 py-1 rounded-full bg-accent/15 text-accent font-medium w-fit">
-            Difficulty: {DIFFICULTY_META[difficulty]}
+          <div className="flex gap-1.5">
+            <dt className="text-muted-foreground">Tab switches:</dt>
+            <dd className={focusViolations > 0 ? "font-bold text-pen" : "font-bold"}>
+              {focusViolations}/{MAX_FOCUS_VIOLATIONS}
+            </dd>
           </div>
-        </div>
+        </dl>
+      </div>
 
-        <Progress value={progressValue} className="h-2 mb-2" />
-        <p className="text-xs text-muted-foreground mb-6">
-          Question {questionNumber} of {TOTAL_QUESTIONS}
-        </p>
-        <p className="text-xs text-muted-foreground mb-6">
-          Tab switches: {focusViolations}/{MAX_FOCUS_VIOLATIONS}
-        </p>
+      <fieldset className="flex flex-col gap-6">
+        <legend className="mb-6 font-display text-2xl leading-snug md:text-3xl">{currentQuestion.prompt}</legend>
 
-        <div className="rounded-xl border border-border/40 p-4 sm:p-6 mb-6">
-          <p className="text-base sm:text-lg font-medium leading-relaxed">{currentQuestion.prompt}</p>
-        </div>
-
-        <RadioGroup value={selectedAnswer} onValueChange={setSelectedAnswer} className="space-y-3 mb-8">
+        <RadioGroup value={selectedAnswer} onValueChange={setSelectedAnswer} className="flex flex-col gap-0 border-t-2 border-foreground">
           {currentQuestion.options.map((option, index) => {
             const value = String(index);
             const optionId = `option-${index}`;
+            const isSelected = selectedAnswer === value;
 
             return (
-              <div
+              <label
                 key={optionId}
-                className="flex items-center gap-3 rounded-lg border border-border/40 p-3 hover:bg-accent/5 transition-colors"
+                htmlFor={optionId}
+                className={`flex cursor-pointer items-center gap-4 border-b border-border px-3 py-4 transition-colors ${
+                  isSelected ? "bg-card font-bold" : "hover:bg-card"
+                }`}
               >
                 <RadioGroupItem value={value} id={optionId} />
-                <Label htmlFor={optionId} className="cursor-pointer text-sm sm:text-base w-full">
-                  {option}
-                </Label>
-              </div>
+                <span aria-hidden="true" className="w-4 shrink-0 font-display italic text-pen">{String.fromCharCode(97 + index)}.</span>
+                <span>{option}</span>
+              </label>
             );
           })}
         </RadioGroup>
+      </fieldset>
 
-        <div className="flex justify-end">
-          <Button onClick={handleSubmitAnswer} disabled={savingResult} className="h-11 px-6">
-            {questionNumber === TOTAL_QUESTIONS ? "Finish Assessment" : "Next Question"}
-            <ChevronRight className="w-4 h-4 ml-1" />
-          </Button>
-        </div>
+      <div className="flex justify-end border-t border-border pt-8">
+        <Button size="lg" onClick={handleSubmitAnswer} disabled={savingResult} className="w-full sm:w-auto">
+          {questionNumber === TOTAL_QUESTIONS ? "Finish assessment" : "Next question"}
+          <span aria-hidden="true"> →</span>
+        </Button>
       </div>
-    </div>
+    </FlowLayout>
   );
 };
 

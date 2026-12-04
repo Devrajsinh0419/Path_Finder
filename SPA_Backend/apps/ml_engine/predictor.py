@@ -1,5 +1,8 @@
+import logging
 import joblib
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 # Get the absolute path to the model file
 BASE_DIR = Path(__file__).resolve().parent
@@ -8,10 +11,12 @@ MODEL_PATH = BASE_DIR / "model.pkl"
 # Try to load the model, handle if it doesn't exist
 try:
     model = joblib.load(MODEL_PATH)
-    print(f"Model loaded successfully from {MODEL_PATH}")
+    logger.info("Model loaded successfully from %s", MODEL_PATH)
 except FileNotFoundError:
-    print(f"Warning: Model file not found at {MODEL_PATH}")
-    print("Please train the model by running: python apps/ml_engine/train_model.py")
+    logger.warning(
+        "Model file not found at %s; using score-based fallback. "
+        "Train it with: python apps/ml_engine/train_model.py", MODEL_PATH
+    )
     model = None
 
 def predict_domain(feature_dict):
@@ -27,7 +32,7 @@ def predict_domain(feature_dict):
     """
     if model is None:
         # Return a placeholder response when model isn't trained yet
-        print("Model not loaded, using fallback logic")
+        logger.debug("Model not loaded, using fallback logic")
         
         # Simple fallback: recommend based on highest score
         sorted_scores = sorted(feature_dict.items(), key=lambda x: x[1], reverse=True)
@@ -45,7 +50,7 @@ def predict_domain(feature_dict):
     for key in required_keys:
         feature_vector.append(feature_dict.get(key, 0))
     
-    print(f"Feature vector for prediction: {feature_vector}")
+    logger.debug("Feature vector for prediction: %s", feature_vector)
     
     try:
         prediction = model.predict([feature_vector])[0]
@@ -54,7 +59,7 @@ def predict_domain(feature_dict):
         
         return prediction, round(confidence * 100, 2)
     except Exception as e:
-        print(f"Prediction error: {str(e)}")
+        logger.warning("Prediction error: %s", e)
         # Fallback to highest score
         sorted_scores = sorted(feature_dict.items(), key=lambda x: x[1], reverse=True)
         if sorted_scores and sorted_scores[0][1] > 0:

@@ -1,194 +1,88 @@
 import { Link } from 'react-router-dom';
 import { Button } from './ui/button';
-import { Sparkles, Play, ArrowRight, Brain, TrendingUp, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import heroBg from '@/assets/hero-bg.png';
+import { PenCircle } from './PenMarks';
+
+// Example grade sheet shown in the hero (not real student data).
+const sampleRows = [
+  { code: '03605241', subject: 'Database Management Systems', grade: 'A+', circled: 0 },
+  { code: '03605242', subject: 'Python Programming', grade: 'O', circled: 1 },
+  { code: '03605243', subject: 'Web Development', grade: 'A', circled: 2 },
+  { code: '03605244', subject: 'Computer Networks', grade: 'B' },
+  { code: '03605245', subject: 'Mathematics-II', grade: 'P', weak: true },
+];
 
 const HeroSection = () => {
   return (
-    <section className="relative min-h-screen pt-28 pb-16 flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#F8F7FF] via-[#F3F0FF] to-background">
-      {/* Background Image with subtle overlay */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20 pointer-events-none"
-        style={{ backgroundImage: `url(${heroBg})` }}
-      /> 
-      
-      {/* Overlay gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#F8F7FF]/50 via-transparent to-background pointer-events-none" />
+    <section className="relative border-b border-border pt-[4.5rem]">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-16 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[1.05fr_1fr] lg:px-12">
+        {/* Copy */}
+        <div className="flex flex-col gap-7">
+          <p className="pen-label">For diploma students, Semesters 1 to 6</p>
 
-      {/* Hero content wrapper */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          
-          {/* Left Column: Text and CTAs */}
-          <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
-            {/* AI Highlight Badge */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/10 text-accent font-medium text-xs sm:text-sm mb-6 animate-fade-in">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI-Powered Career Guidance for Diploma Students</span>
-            </div>
+          <h1 className="text-[2.9rem] leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.6rem]">
+            Your marks already know what you’re <span className="gradient-text">good at.</span>
+          </h1>
 
-            {/* Headline */}
-            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 leading-tight mb-6 tracking-tight">
-              Discover Your <br />
-              <span className="gradient-text">Ideal Career Path</span>
-            </h1>
+          <p className="max-w-[36ch] text-lg text-secondary-foreground sm:text-xl">
+            PathFinder reads your grade sheets and a five-question skill check, then tells you which tech
+            career fits, which subjects hold you back, and what to learn next.
+          </p>
 
-            {/* Supporting Text */}
-            <p className="text-base sm:text-lg md:text-xl text-slate-600 mb-8 max-w-xl leading-relaxed">
-              AI-powered guidance for diploma students. Analyze your strengths, track academic progress, and receive personalized career recommendations.
-            </p>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center gap-4 mb-10 w-full sm:w-auto">
-              <Link to="/signup" className="w-full sm:w-auto">
-                <Button variant="accent" size="lg" className="w-full sm:w-auto group gap-2 shadow-accent/20 shadow-lg">
-                  Start Career Assessment
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </Button>
-              </Link>
-              <button 
-                onClick={() => {
-                  const el = document.getElementById('how-it-works');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
-                }} 
-                className="w-full sm:w-auto"
-              >
-                <Button variant="outline" size="lg" className="w-full sm:w-auto gap-2 bg-white/50 backdrop-blur-sm">
-                  <Play className="w-4 h-4 text-accent fill-accent/10" />
-                  Watch Demo
-                </Button>
-              </button>
-            </div>
-
-            {/* Credibility Indicators / Additional Elements */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-slate-200/60 w-full">
-              <div>
-                <p className="text-2xl font-bold text-accent">500+</p>
-                <p className="text-xs text-slate-500 font-medium">Students Guided</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-accent">50+</p>
-                <p className="text-xs text-slate-500 font-medium">Career Domains</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-accent">AI</p>
-                <p className="text-xs text-slate-500 font-medium">Recommendations</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-accent">100%</p>
-                <p className="text-xs text-slate-500 font-medium">Secure Dashboard</p>
-              </div>
-            </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button asChild size="lg">
+              <Link to="/signup">Read my grade sheet</Link>
+            </Button>
+            <Button
+              variant="link"
+              size="lg"
+              className="px-2"
+              onClick={() => {
+                const el = document.getElementById('how-it-works');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
+              See how it works
+            </Button>
           </div>
-
-          {/* Right Column: Premium App Preview / Dashboard Mockup */}
-          <div className="lg:col-span-5 relative flex justify-center items-center w-full min-h-[350px] sm:min-h-[450px]">
-            {/* Decorative background glow */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 sm:w-96 sm:h-96 bg-accent/20 rounded-full blur-3xl -z-10" />
-            
-            {/* Main Mockup Card */}
-            <div className="w-full max-w-[400px] glass-card-strong p-5 rounded-2xl shadow-2xl relative border border-white/40 overflow-hidden bg-white/80 animate-fade-in-up">
-              
-              {/* Header inside mockup */}
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-accent/15 flex items-center justify-center">
-                    <Brain className="w-4 h-4 text-accent" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-800">AI Analyzer</h4>
-                    <span className="text-[10px] text-emerald-500 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active Analysis
-                    </span>
-                  </div>
-                </div>
-                <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-medium">Sem 5</span>
-              </div>
-
-              {/* Mockup Profile info */}
-              <div className="mb-4">
-                <div className="flex justify-between items-center text-xs font-medium text-slate-600 mb-1">
-                  <span>Academic Standing</span>
-                  <span className="text-accent font-bold">CGPA: 8.95</span>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-accent h-full rounded-full w-[89.5%]" />
-                </div>
-              </div>
-
-              {/* Skills breakdown */}
-              <div className="space-y-2 mb-5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Skill Map</span>
-                <div className="space-y-1.5">
-                  <div>
-                    <div className="flex justify-between text-[11px] text-slate-600">
-                      <span>Problem Solving</span>
-                      <span>92%</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full">
-                      <div className="bg-accent h-full rounded-full w-[92%]" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-[11px] text-slate-600">
-                      <span>Software Development</span>
-                      <span>85%</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full">
-                      <div className="bg-accent h-full rounded-full w-[85%]" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-[11px] text-slate-600">
-                      <span>Database Management</span>
-                      <span>78%</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full">
-                      <div className="bg-accent/70 h-full rounded-full w-[78%]" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Recommended Career Card (Floating Effect) */}
-              <div className="bg-gradient-to-r from-accent to-[#A855F7] text-white p-4 rounded-xl shadow-lg relative overflow-hidden group hover:scale-[1.02] transition-transform duration-300">
-                <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full blur-xl" />
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[9px] uppercase tracking-widest text-purple-200 font-bold block mb-1">AI MATCH</span>
-                    <h5 className="font-bold text-sm leading-tight">Frontend Web Developer</h5>
-                    <p className="text-[10px] text-purple-100 mt-1">Matching technical skills & academic profile.</p>
-                  </div>
-                  <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full font-bold">95% Match</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Secondary floating element: Accuracy Badges */}
-            <div className="absolute -bottom-4 -left-4 sm:left-4 glass-card p-3 rounded-xl shadow-lg border border-white/60 flex items-center gap-2 animate-bounce [animation-duration:4s]">
-              <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-slate-800">Recommendation</p>
-                <p className="text-[9px] text-slate-500">95% Accuracy Rate</p>
-              </div>
-            </div>
-
-            {/* Third floating element: Career Roadmap */}
-            <div className="absolute -top-4 -right-4 glass-card p-3 rounded-xl shadow-lg border border-white/60 flex items-center gap-2 animate-bounce [animation-duration:5s]">
-              <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-slate-800">Dynamic Roadmap</p>
-                <p className="text-[9px] text-slate-500">5 Steps to Success</p>
-              </div>
-            </div>
-            
-          </div>
-
         </div>
+
+        {/* Annotated grade sheet */}
+        <figure className="flex flex-col gap-4">
+          <div className="-rotate-[1.2deg] border border-border bg-card px-6 pb-5 pt-6 shadow-[0_1px_0_hsl(var(--border)),0_18px_40px_-24px_hsl(216_41%_18%/0.35)] sm:px-7">
+            <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-2.5">
+              <span className="font-display text-[1.375rem] font-semibold">Statement of Grades</span>
+              <span className="text-[0.8125rem] text-muted-foreground">Semester 4 · example</span>
+            </div>
+
+            <table className="w-full border-collapse text-[0.9375rem]">
+              <thead>
+                <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-[0.06em] text-muted-foreground">
+                  <th scope="col" className="py-2 pr-3 font-bold">Code</th>
+                  <th scope="col" className="py-2 pr-3 font-bold">Subject</th>
+                  <th scope="col" className="py-2 text-center font-bold">Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sampleRows.map((row) => (
+                  <tr key={row.code} className="border-b border-secondary last:border-b-0">
+                    <td className="py-2.5 pr-3 font-display tabular-nums text-muted-foreground">{row.code}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className={row.weak ? 'pen-underline' : undefined}>{row.subject}</span>
+                    </td>
+                    <td className="relative w-14 py-2.5 text-center font-bold">
+                      {row.grade}
+                      {row.circled !== undefined && <PenCircle variant={row.circled} />}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <figcaption className="max-w-[30ch] pl-6 font-display text-[1.3rem] italic leading-snug text-pen sm:pl-7">
+            The circled three point to Backend Development. Fix Maths-II before Semester 5.
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

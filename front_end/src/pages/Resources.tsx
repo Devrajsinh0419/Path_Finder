@@ -2,21 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { 
-  ArrowLeft, 
-  ExternalLink,
-  Search,
-  BookOpen,
-  Code,
-  Shield,
-  Brain,
-  Database,
-  Cpu,
-  Smartphone,
-  Cloud,
-  Blocks,
-  Gamepad2
-} from 'lucide-react';
+import FlowLayout from '@/components/FlowLayout';
 
 interface Course {
   title: string;
@@ -29,8 +15,6 @@ interface Course {
 
 interface CourseCategory {
   name: string;
-  icon: any;
-  color: string;
   courses: Course[];
 }
 
@@ -42,8 +26,6 @@ export function Resources() {
   const categories: CourseCategory[] = [
     {
       name: 'Web Development',
-      icon: Code,
-      color: 'from-blue-500 to-cyan-500',
       courses: [
         {
           title: 'The Complete Web Developer Course',
@@ -73,8 +55,6 @@ export function Resources() {
     },
     {
       name: 'AI/ML',
-      icon: Brain,
-      color: 'from-purple-500 to-pink-500',
       courses: [
         {
           title: 'Machine Learning A-Z',
@@ -104,8 +84,6 @@ export function Resources() {
     },
     {
       name: 'Cybersecurity',
-      icon: Shield,
-      color: 'from-red-500 to-orange-500',
       courses: [
         {
           title: 'Complete Ethical Hacking',
@@ -135,8 +113,6 @@ export function Resources() {
     },
     {
       name: 'Data Science',
-      icon: Database,
-      color: 'from-yellow-500 to-amber-500',
       courses: [
         {
           title: 'Data Science Course 2024',
@@ -158,8 +134,6 @@ export function Resources() {
     },
     {
       name: 'Mobile Development',
-      icon: Smartphone,
-      color: 'from-teal-500 to-green-500',
       courses: [
         {
           title: 'Flutter & Dart - Complete Guide',
@@ -181,8 +155,6 @@ export function Resources() {
     },
     {
       name: 'DevOps',
-      icon: Cloud,
-      color: 'from-indigo-500 to-blue-500',
       courses: [
         {
           title: 'Docker & Kubernetes',
@@ -204,8 +176,6 @@ export function Resources() {
     },
     {
       name: 'Backend Development',
-      icon: Cpu,
-      color: 'from-green-500 to-emerald-500',
       courses: [
         {
           title: 'Node.js - The Complete Guide',
@@ -227,8 +197,6 @@ export function Resources() {
     },
     {
       name: 'Blockchain',
-      icon: Blocks,
-      color: 'from-violet-500 to-purple-500',
       courses: [
         {
           title: 'Blockchain A-Z',
@@ -262,149 +230,100 @@ export function Resources() {
   );
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <Button
-            onClick={() => navigate('/dashboard')}
-            variant="ghost"
-            className="mb-4"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Dashboard
-          </Button>
-          
-          <h1 className="text-4xl font-bold mb-2">Learning Resources</h1>
-          <p className="text-muted-foreground">
-            Curated courses to help you master your chosen domain
-          </p>
+    <FlowLayout
+      wide
+      eyebrow="Reading list"
+      title="Learning resources"
+      intro="Curated courses to help you master your chosen domain."
+      onBack={() => navigate('/dashboard')}
+      backLabel="Back to dashboard"
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex max-w-md flex-col gap-1.5">
+          <label htmlFor="resource-search" className="text-sm font-bold">Search</label>
+          <Input
+            id="resource-search"
+            type="search"
+            placeholder="Search courses or domains..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
 
-        {/* Search Bar */}
-        <div className="mb-8">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search courses or domains..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        </div>
-
-        {/* Category Filter Pills */}
-        <div className="flex flex-wrap gap-2 mb-8">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
           <Button
-            variant={selectedCategory === null ? "default" : "outline"}
+            variant={selectedCategory === null ? 'default' : 'outline'}
             onClick={() => setSelectedCategory(null)}
+            aria-pressed={selectedCategory === null}
             size="sm"
           >
-            All Categories
+            All categories
           </Button>
           {categories.map((category) => (
             <Button
               key={category.name}
-              variant={selectedCategory === category.name ? "default" : "outline"}
+              variant={selectedCategory === category.name ? 'default' : 'outline'}
               onClick={() => setSelectedCategory(category.name)}
+              aria-pressed={selectedCategory === category.name}
               size="sm"
             >
               {category.name}
             </Button>
           ))}
         </div>
+      </div>
 
-        {/* Courses Grid */}
-        <div className="space-y-12">
-          {filteredCategories.map((category) => {
-            const Icon = category.icon;
-            
-            return (
-              <div key={category.name}>
-                <div className="flex items-center gap-3 mb-6">
-                  <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${category.color} flex items-center justify-center`}>
-                    <Icon className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-bold">{category.name}</h2>
-                    <p className="text-sm text-muted-foreground">
-                      {category.courses.length} courses available
+      <div className="flex flex-col gap-14">
+        {filteredCategories.map((category) => (
+          <section key={category.name} className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-3xl leading-tight">{category.name}</h2>
+              <p className="text-sm text-muted-foreground">{category.courses.length} courses available</p>
+            </div>
+
+            <ul className="flex flex-col border-t-2 border-foreground">
+              {category.courses.map((course) => (
+                <li
+                  key={course.url}
+                  className="relative grid grid-cols-1 gap-x-6 gap-y-2 border-b border-border py-5 transition-colors hover:bg-card sm:grid-cols-[1fr_auto] sm:items-center sm:px-3"
+                >
+                  <div className="flex flex-col gap-1">
+                    <h3 className="font-sans text-lg font-bold tracking-normal">
+                      <a
+                        href={course.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline-offset-4 decoration-pen after:absolute after:inset-0 hover:underline"
+                      >
+                        {course.title}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </h3>
+                    <p className="text-sm text-secondary-foreground">
+                      by {course.instructor}
+                      <span className="mx-2 text-border" aria-hidden="true">|</span>
+                      {course.rating} rating
+                      <span className="mx-2 text-border" aria-hidden="true">|</span>
+                      {course.students} students
                     </p>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {category.courses.map((course, index) => (
-                    <div
-                      key={index}
-                      className="glass-card-strong  rounded-2xl p-6 hover:shadow-xl transition-all group cursor-pointer"
-                      onClick={() => window.open(course.url, '_blank')}
-                    >
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-lg mb-2 group-hover:text-accent transition-colors">
-                            {course.title}
-                          </h3>
-                          <p className="text-sm text-muted-foreground mb-1">
-                            by {course.instructor}
-                          </p>
-                        </div>
-                        <ExternalLink className="w-5 h-5 text-muted-foreground group-hover:text-accent transition-colors" />
-                      </div>
-
-                      <div className="flex items-center gap-4 mb-4">
-                        <div className="flex items-center gap-1">
-                          <span className="text-yellow-500">★</span>
-                          <span className="text-sm font-medium">{course.rating}</span>
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {course.students} students
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className={`text-xs px-3 py-1 rounded-full ${
-                          course.level === 'Beginner' 
-                            ? 'bg-green-100 text-green-700' 
-                            : course.level === 'Intermediate'
-                            ? 'bg-blue-100 text-blue-700'
-                            : 'bg-purple-100 text-purple-700'
-                        }`}>
-                          {course.level}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="group-hover:bg-accent group-hover:text-white transition-all"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            window.open(course.url, '_blank');
-                          }}
-                        >
-                          <BookOpen className="w-4 h-4 mr-1" />
-                          View Course
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {filteredCategories.length === 0 && (
-          <div className="text-center py-12">
-            <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No courses found</h3>
-            <p className="text-muted-foreground">
-              Try adjusting your search or browse all categories
-            </p>
-          </div>
-        )}
+                  <div className="flex items-center gap-5 text-sm">
+                    <span className="font-display text-base italic text-pen">{course.level}</span>
+                    <span className="font-bold" aria-hidden="true">View course ↗</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
-    </div>
+
+      {filteredCategories.length === 0 && (
+        <div className="flex flex-col gap-2 border-t border-border py-10">
+          <h2 className="text-2xl">No courses found</h2>
+          <p className="text-secondary-foreground">Try adjusting your search or browse all categories.</p>
+        </div>
+      )}
+    </FlowLayout>
   );
 }

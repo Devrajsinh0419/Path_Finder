@@ -9,16 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { 
-  User, 
-  Mail, 
-  Hash, 
-  GraduationCap, 
-  BookOpen,
-  Calendar,
-  Edit,
-  LogOut
-} from 'lucide-react';
+import { PenTick } from '@/components/PenMarks';
 import { toast } from '@/components/ui/use-toast';
 
 interface ProfileModalProps {
@@ -81,8 +72,9 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
     return (
       <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent className="sm:max-w-[600px]">
-          <div className="flex items-center justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+          <DialogTitle className="sr-only">Your profile</DialogTitle>
+          <div className="flex items-center justify-center py-8" role="status">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-foreground/20 border-t-foreground" />
           </div>
         </DialogContent>
       </Dialog>
@@ -98,166 +90,90 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
     return profile.user.email[0].toUpperCase();
   };
 
+  const rows: Array<{ label: string; value?: string | number | null }> = [
+    { label: 'Email address', value: profile.user.email },
+    { label: 'Full name', value: profile.profile.full_name },
+    { label: 'Enrollment number', value: profile.profile.enrollment_no },
+    { label: 'Institute', value: profile.profile.college_name },
+    {
+      label: 'Current semester',
+      value: profile.profile.current_semester ? `Semester ${profile.profile.current_semester}` : null,
+    },
+  ];
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto bg-background sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold">Your Profile</DialogTitle>
-          <DialogDescription>
-            View and manage your account information
-          </DialogDescription>
+          <DialogTitle className="text-3xl">Your profile</DialogTitle>
+          <DialogDescription>View and manage your account information.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
-          {/* Profile Avatar */}
-          <div className="flex items-center gap-4 pb-4 border-b border-border/30">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-accent to-accent/50 flex items-center justify-center">
-              <span className="text-2xl font-bold text-white">
-                {getInitials()}
-              </span>
+        <div className="flex flex-col gap-6 py-2">
+          <div className="flex items-center gap-4 border-b border-border pb-5">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary font-display text-2xl font-semibold text-primary-foreground">
+              {getInitials()}
             </div>
-            <div className="flex-1">
-              <h3 className="text-xl font-bold">
+            <div>
+              <p className="font-display text-2xl leading-tight">
                 {profile.user.first_name} {profile.user.last_name}
-              </h3>
-              <p className="text-sm text-muted-foreground capitalize">
-                {profile.user.role}
               </p>
+              <p className="text-sm capitalize text-muted-foreground">{profile.user.role}</p>
             </div>
           </div>
 
-          {/* Personal Information */}
-          <div className="space-y-4">
-            <h4 className="font-semibold text-lg flex items-center gap-2">
-              <User className="w-5 h-5 text-accent" />
-              Personal Information
-            </h4>
-            
-            <div className="grid grid-cols-1 gap-4">
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-accent/5">
-                <Mail className="w-5 h-5 text-accent mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm text-muted-foreground">Email Address</p>
-                  <p className="font-medium">{profile.user.email}</p>
+          <dl className="flex flex-col">
+            {rows
+              .filter((row) => row.value)
+              .map((row) => (
+                <div key={row.label} className="grid grid-cols-1 gap-1 border-b border-border py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
+                  <dt className="text-sm font-bold text-muted-foreground">{row.label}</dt>
+                  <dd className="break-words">{row.value}</dd>
                 </div>
-              </div>
+              ))}
+          </dl>
 
-              {profile.profile.full_name && (
-                <div className="flex items-start gap-3 p-3 rounded-lg bg-accent/5">
-                  <User className="w-5 h-5 text-accent mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-muted-foreground">Full Name</p>
-                    <p className="font-medium">{profile.profile.full_name}</p>
-                  </div>
-                </div>
-              )}
-
-              {profile.profile.enrollment_no && (
-                <div className="flex items-start gap-3 p-3 rounded-lg bg-accent/5">
-                  <Hash className="w-5 h-5 text-accent mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-muted-foreground">Enrollment Number</p>
-                    <p className="font-medium">{profile.profile.enrollment_no}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Academic Information */}
-          <div className="space-y-4">
-            <h4 className="font-semibold text-lg flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-accent" />
-              Academic Information
-            </h4>
-            
-            <div className="grid grid-cols-1 gap-4">
-              {profile.profile.college_name && (
-                <div className="flex items-start gap-3 p-3 rounded-lg bg-accent/5">
-                  <BookOpen className="w-5 h-5 text-accent mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-muted-foreground">Institute</p>
-                    <p className="font-medium">{profile.profile.college_name}</p>
-                  </div>
-                </div>
-              )}
-
-              {profile.profile.current_semester && (
-                <div className="flex items-start gap-3 p-3 rounded-lg bg-accent/5">
-                  <Calendar className="w-5 h-5 text-accent mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-muted-foreground">Current Semester</p>
-                    <p className="font-medium">Semester {profile.profile.current_semester}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Profile Status */}
-          <div className="pt-4 border-t border-border/30">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${profile.profile.is_completed ? 'bg-green-500' : 'bg-yellow-500'}`} />
-                <span className="text-sm text-muted-foreground">
-                  Profile Status: {profile.profile.is_completed ? 'Complete' : 'Incomplete'}
-                </span>
-              </div>
-            </div>
-          </div>
+          <p className="flex items-center gap-2 text-sm">
+            {profile.profile.is_completed ? (
+              <><PenTick className="h-4 w-4" /> Profile complete</>
+            ) : (
+              <span className="font-bold text-pen">Profile incomplete</span>
+            )}
+          </p>
         </div>
 
-        {/* Actions */}
-        <div className="grid grid-cols-2 gap-3 pt-4 border-t border-border/30">
+        <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
           <Button
             variant="outline"
             onClick={() => {
               onClose();
-              // You can add navigation to edit page here
               navigate('/input-details');
             }}
           >
-            <Edit className="w-4 h-4 mr-2" />
-            Edit Profile
+            Edit profile
           </Button>
-          
-          <Button
-            variant="destructive"
-            onClick={() => setShowLogoutConfirm(true)}
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Logout
+          <Button variant="destructive" onClick={() => setShowLogoutConfirm(true)}>
+            Log out
           </Button>
         </div>
 
-        {/* Logout Confirmation Modal */}
+        {/* Logout confirmation */}
         {showLogoutConfirm && (
-          <div className="absolute inset-0 bg-white/50 flex items-center justify-center rounded-lg">
-            <div className="bg-background p-6 rounded-lg max-w-sm mx-4 space-y-4">
-              <h3 className="font-bold text-lg">Confirm Logout</h3>
-              <p className="text-sm text-muted-foreground">
-                Are you sure you want to logout?
-              </p>
+          <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/85">
+            <div className="mx-4 flex max-w-sm flex-col gap-4 border border-border bg-card p-6">
+              <h3 className="text-2xl">Log out?</h3>
+              <p className="text-secondary-foreground">Are you sure you want to log out?</p>
               <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => setShowLogoutConfirm(false)}
-                > 
+                <Button variant="outline" className="flex-1" onClick={() => setShowLogoutConfirm(false)}>
                   Cancel
                 </Button>
-                <Button
-                  variant="destructive"
-                  className="flex-1"
-                  onClick={handleLogout}
-                  disabled={loggingOut}
-                >
-                  {loggingOut ? 'Logging out...' : 'Logout'}
+                <Button variant="destructive" className="flex-1" onClick={handleLogout} disabled={loggingOut}>
+                  {loggingOut ? 'Logging out…' : 'Log out'}
                 </Button>
               </div>
             </div>
           </div>
-        )}  
+        )}
       </DialogContent>
     </Dialog>
   );

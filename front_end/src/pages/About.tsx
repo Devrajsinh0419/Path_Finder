@@ -2,40 +2,26 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import Stars from '@/components/Stars';
-import {
-  Target,
-  Users,
-  Lightbulb,
-  TrendingUp,
-  BookOpen,
-  Sparkles,
-  CheckCircle,
-  ArrowRight,
-  GraduationCap,
-  BarChart3,
-  Map
-} from 'lucide-react';
+import SectionHeading from '@/components/SectionHeading';
+import { PenTick } from '@/components/PenMarks';
+
+const wrap = 'mx-auto max-w-6xl px-5 sm:px-8 lg:px-12';
 
 const About = () => {
   const features = [
     {
-      icon: BarChart3,
       title: 'Performance Analysis',
       description: 'Upload your academic results and get instant insights into your strengths and areas for improvement.'
     },
     {
-      icon: Target,
       title: 'AI-Powered Recommendations',
       description: 'Our machine learning algorithms analyze your performance to suggest the best career paths tailored for you.'
     },
     {
-      icon: Map,
       title: 'Personalized Roadmaps',
       description: 'Get step-by-step learning paths from roadmap.sh customized to your chosen domain and skill level.'
     },
     {
-      icon: BookOpen,
       title: 'Curated Resources',
       description: 'Access hand-picked courses, tutorials, and resources from top platforms like Udemy to accelerate your learning.'
     },
@@ -50,251 +36,184 @@ const About = () => {
 
   const values = [
     {
-      icon: Lightbulb,
       title: 'Innovation',
       description: 'We leverage cutting-edge AI and ML technologies to provide the most accurate career recommendations.'
     },
     {
-      icon: Users,
       title: 'Student-Centric',
       description: 'Every feature is designed with students in mind, making career planning accessible and personalized.'
     },
     {
-      icon: TrendingUp,
       title: 'Growth-Focused',
       description: 'We help you identify opportunities for growth and provide resources to help you achieve your goals.'
     },
   ];
 
+  const audiences = [
+    { title: 'For Students', description: 'Get personalized career guidance based on your actual academic performance' },
+    { title: 'Data-Driven Insights', description: 'AI analyzes your grades to identify your strongest domains' },
+    { title: 'Clear Roadmaps', description: 'Step-by-step learning paths tailored to your chosen career' },
+  ];
+
+  const reasons = [
+    'AI-powered analysis of your academic performance',
+    'Personalized career recommendations based on your strengths',
+    'Access to curated learning resources and roadmaps',
+    'Track your progress across multiple semesters',
+    'Discover career domains you never considered',
+    'Free to use with no hidden costs',
+  ];
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
-        <Stars />
-        <div className="absolute inset-0 bg-gradient-to-b from-accent/5 to-transparent" />
-        
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent mb-6">
-              <Sparkles className="w-4 h-4" />
-              <span className="text-sm font-medium">About PathFinder</span>
-            </div>
-            <h1 className="text-5xl md:text-6xl font-bold mb-6">
-              Empowering Students to
-              <span className="gradient-text block mt-2">Find Their Path</span>
+
+      <main>
+        {/* Hero */}
+        <section className="border-b border-border pt-[4.5rem]">
+          <div className={`${wrap} flex flex-col gap-6 py-16 md:py-24`}>
+            <p className="pen-label">About PathFinder</p>
+            <h1 className="max-w-4xl text-5xl leading-[1.02] md:text-7xl">
+              Empowering students to <span className="gradient-text">find their path</span>
             </h1>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-              PathFinder is an AI-powered platform that analyzes your academic performance 
-              and guides you toward the perfect career path with personalized recommendations 
+            <p className="max-w-3xl text-xl text-secondary-foreground">
+              PathFinder is an AI-powered platform that analyzes your academic performance
+              and guides you toward the perfect career path with personalized recommendations
               and curated learning resources.
             </p>
           </div>
+        </section>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-20">
-            {stats.map((stat, index) => (
-              <div key={index} className="glass-card-strong p-6 text-center">
-                <div className="text-4xl font-bold gradient-text mb-2">
-                  {stat.number}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {stat.label}
-                </div>
+        {/* Stats */}
+        <section className="border-b border-border bg-secondary">
+          <dl className={`${wrap} grid grid-cols-2 gap-x-10 gap-y-8 py-14 lg:grid-cols-4`}>
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col gap-1.5 border-t-2 border-foreground pt-4">
+                <dt className="mt-2 font-bold">{stat.label}</dt>
+                <dd className="order-first font-display text-5xl font-medium leading-none tracking-tight">{stat.number}</dd>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
+          </dl>
+        </section>
 
-      {/* Mission Section */}
-      <section className="py-20 px-6 bg-accent/5">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent mb-6">
-                <Target className="w-4 h-4" />
-                <span className="text-sm font-medium">Our Mission</span>
-              </div>
-              <h2 className="text-4xl font-bold mb-6">
-                Making Career Decisions 
-                <span className="gradient-text block mt-2">Simple & Data-Driven</span>
-              </h2>
-              <p className="text-muted-foreground text-lg mb-6">
-                We believe that every student deserves clarity when choosing their career path. 
-                That's why we built PathFinder - to transform academic data into actionable insights 
+        {/* Mission */}
+        <section className="border-b border-border">
+          <div className={`${wrap} grid grid-cols-1 items-center gap-14 py-20 md:py-28 lg:grid-cols-2`}>
+            <div className="flex flex-col gap-6">
+              <SectionHeading
+                eyebrow="Our mission"
+                title={<>Making career decisions <span className="gradient-text">simple &amp; data-driven</span></>}
+              />
+              <p className="text-lg text-secondary-foreground">
+                We believe that every student deserves clarity when choosing their career path.
+                That's why we built PathFinder - to transform academic data into actionable insights
                 and personalized guidance.
               </p>
-              <p className="text-muted-foreground text-lg">
-                By combining machine learning with curated educational resources, we help students 
+              <p className="text-lg text-secondary-foreground">
+                By combining machine learning with curated educational resources, we help students
                 discover their strengths, explore career options, and create a roadmap for success.
               </p>
             </div>
-            <div className="relative">
-              <div className="glass-card-strong p-8 space-y-4">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
-                    <GraduationCap className="w-6 h-6 text-accent" />
+            <ol className="flex flex-col gap-6 border border-border bg-card p-8 shadow-[0_1px_0_hsl(var(--border))]">
+              {audiences.map((item, index) => (
+                <li key={item.title} className="flex gap-4">
+                  <span className="w-8 shrink-0 font-display text-xl italic text-pen">{['i.', 'ii.', 'iii.'][index]}</span>
+                  <div className="flex flex-col gap-1">
+                    <h3 className="font-sans text-base font-bold tracking-normal">{item.title}</h3>
+                    <p className="text-secondary-foreground">{item.description}</p>
                   </div>
-                  <div>
-                    <h3 className="font-semibold mb-2">For Students</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Get personalized career guidance based on your actual academic performance
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
-                    <BarChart3 className="w-6 h-6 text-accent" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold mb-2">Data-Driven Insights</h3>
-                    <p className="text-sm text-muted-foreground">
-                      AI analyzes your grades to identify your strongest domains
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
-                    <Map className="w-6 h-6 text-accent" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold mb-2">Clear Roadmaps</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Step-by-step learning paths tailored to your chosen career
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Features Section */}
-      <section className="py-20 px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">How PathFinder Works</h2>
-            <p className="text-xl text-muted-foreground">
-              A simple, powerful process to discover your ideal career path
-            </p>
+        {/* How it works */}
+        <section className="border-b border-border">
+          <div className={`${wrap} flex flex-col gap-12 py-20 md:py-28`}>
+            <SectionHeading
+              eyebrow="The process"
+              title="How PathFinder works"
+              intro="A simple, powerful process to discover your ideal career path"
+            />
+            <ol className="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
+              {features.map((feature, index) => (
+                <li key={feature.title} className="flex flex-col gap-3 border-t-2 border-foreground pt-5">
+                  <span className="font-display text-lg italic text-pen">0{index + 1}</span>
+                  <h3 className="text-2xl leading-tight">{feature.title}</h3>
+                  <p className="text-secondary-foreground">{feature.description}</p>
+                </li>
+              ))}
+            </ol>
           </div>
+        </section>
 
-          <div className="grid md:grid-cols-2 gap-8">
-            {features.map((feature, index) => {
-              const Icon = feature.icon;
-              return (
-                <div key={index} className="glass-card-strong p-8 hover:shadow-xl transition-all">
-                  <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-accent/20 to-accent/5 flex items-center justify-center mb-4">
-                    <Icon className="w-7 h-7 text-accent" />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-3">{feature.title}</h3>
-                  <p className="text-muted-foreground">{feature.description}</p>
-                </div>
-              );
-            })}
+        {/* Values */}
+        <section className="border-b border-border bg-secondary">
+          <div className={`${wrap} flex flex-col gap-12 py-20 md:py-28`}>
+            <SectionHeading
+              eyebrow="What we stand for"
+              title="Our core values"
+              intro="The principles that guide everything we do"
+            />
+            <ul className="grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-3">
+              {values.map((value) => (
+                <li key={value.title} className="flex flex-col gap-3 border-t-2 border-foreground pt-5">
+                  <h3 className="text-2xl leading-tight">{value.title}</h3>
+                  <p className="text-secondary-foreground">{value.description}</p>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Values Section */}
-      <section className="py-20 px-6 bg-accent/5">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">Our Core Values</h2>
-            <p className="text-xl text-muted-foreground">
-              The principles that guide everything we do
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {values.map((value, index) => {
-              const Icon = value.icon;
-              return (
-                <div key={index} className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-accent to-accent/50 flex items-center justify-center mx-auto mb-4">
-                    <Icon className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-3">{value.title}</h3>
-                  <p className="text-muted-foreground">{value.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Why Choose Us Section */}
-      <section className="py-20 px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-4xl font-bold mb-6">
-                Why Choose 
-                <span className="gradient-text block mt-2">PathFinder?</span>
-              </h2>
-              <div className="space-y-4">
-                {[
-                  'AI-powered analysis of your academic performance',
-                  'Personalized career recommendations based on your strengths',
-                  'Access to curated learning resources and roadmaps',
-                  'Track your progress across multiple semesters',
-                  'Discover career domains you never considered',
-                  'Free to use with no hidden costs'
-                ].map((item, index) => (
-                  <div key={index} className="flex items-start gap-3">
-                    <CheckCircle className="w-6 h-6 text-accent flex-shrink-0 mt-0.5" />
-                    <p className="text-lg">{item}</p>
-                  </div>
+        {/* Why choose us */}
+        <section className="border-b border-border">
+          <div className={`${wrap} grid grid-cols-1 items-center gap-14 py-20 md:py-28 lg:grid-cols-[1.2fr_1fr]`}>
+            <div className="flex flex-col gap-8">
+              <SectionHeading eyebrow="Why us" title={<>Why choose <span className="gradient-text">PathFinder?</span></>} />
+              <ul className="flex flex-col gap-4">
+                {reasons.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-lg">
+                    <PenTick className="mt-1" />
+                    {item}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
-            <div className="glass-card-strong p-8">
-              <h3 className="text-2xl font-bold mb-4">Ready to Get Started?</h3>
-              <p className="text-muted-foreground mb-6">
-                Join thousands of students who have discovered their ideal career path 
-                with PathFinder. Upload your results and get personalized recommendations 
+            <div className="flex flex-col gap-5 border border-border bg-card p-8 shadow-[0_1px_0_hsl(var(--border)),0_14px_30px_-22px_hsl(216_41%_18%/0.4)]">
+              <h3 className="text-3xl leading-tight">Ready to get started?</h3>
+              <p className="text-secondary-foreground">
+                Join thousands of students who have discovered their ideal career path
+                with PathFinder. Upload your results and get personalized recommendations
                 in minutes.
               </p>
-              <Link to="/signup">
-                <Button variant="accent" size="lg" className="w-full">
-                  Start Your Journey
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
+              <Button asChild size="lg" className="w-full">
+                <Link to="/signup">Start your journey</Link>
+              </Button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA Section */}
-      <section className="py-20 px-6 bg-gradient-to-r from-accent/10 to-accent/5 relative overflow-hidden">
-        <Stars />
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            Your Future Starts Here
-          </h2>
-          <p className="text-xl text-muted-foreground mb-8">
-            Don't let uncertainty hold you back. Discover your strengths, 
-            explore career options, and build your future with confidence.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/signup">
-              <Button variant="accent" size="lg">
-                Get Started Free
-                <ArrowRight className="w-4 h-4 ml-2" />
+        {/* Closing call to action */}
+        <section>
+          <div className={`${wrap} flex flex-col items-center gap-6 py-20 text-center md:py-28`}>
+            <h2 className="text-5xl leading-[1.05] md:text-6xl">Your future starts here</h2>
+            <p className="max-w-2xl text-xl text-secondary-foreground">
+              Don't let uncertainty hold you back. Discover your strengths,
+              explore career options, and build your future with confidence.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg">
+                <Link to="/signup">Get started free</Link>
               </Button>
-            </Link>
-            <Link to="/">
-              <Button variant="outline" size="lg">
-                Learn More
+              <Button asChild variant="outline" size="lg">
+                <Link to="/">Learn more</Link>
               </Button>
-            </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <Footer />
     </div>
