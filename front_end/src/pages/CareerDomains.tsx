@@ -2,17 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { 
-  ArrowLeft, 
-  ExternalLink,
-  TrendingUp,
-  Code,
-  Shield,
-  Brain,
-  Database,
-  Cpu,
-  Smartphone
-} from 'lucide-react';
+import FlowLayout from '@/components/FlowLayout';
 import { toast } from '@/components/ui/use-toast';
 
 interface Domain {
@@ -20,8 +10,6 @@ interface Domain {
   description: string;
   score: number;
   skillLevel: string;
-  icon: any;
-  color: string;
   roadmapUrl: string;
 }
 
@@ -70,8 +58,6 @@ export function CareerDomains() {
         description: 'Build beautiful and interactive user interfaces using modern frameworks',
         score: 0,
         skillLevel: 'Not Assessed',
-        icon: Code,
-        color: 'from-blue-500 to-cyan-500',
         roadmapUrl: 'https://roadmap.sh/frontend'
       },
       {
@@ -79,8 +65,6 @@ export function CareerDomains() {
         description: 'Design and build server-side applications and APIs',
         score: 0,
         skillLevel: 'Not Assessed',
-        icon: Database,
-        color: 'from-green-500 to-emerald-500',
         roadmapUrl: 'https://roadmap.sh/backend'
       },
       {
@@ -88,8 +72,6 @@ export function CareerDomains() {
         description: 'Build intelligent systems using machine learning and artificial intelligence',
         score: 0,
         skillLevel: 'Not Assessed',
-        icon: Brain,
-        color: 'from-purple-500 to-pink-500',
         roadmapUrl: 'https://roadmap.sh/ai-data-scientist'
       },
       {
@@ -97,8 +79,6 @@ export function CareerDomains() {
         description: 'Protect systems and networks from digital attacks',
         score: 0,
         skillLevel: 'Not Assessed',
-        icon: Shield,
-        color: 'from-red-500 to-orange-500',
         roadmapUrl: 'https://roadmap.sh/cyber-security'
       },
       {
@@ -106,8 +86,6 @@ export function CareerDomains() {
         description: 'Extract insights from data using statistical and computational methods',
         score: 0,
         skillLevel: 'Not Assessed',
-        icon: TrendingUp,
-        color: 'from-yellow-500 to-amber-500',
         roadmapUrl: 'https://roadmap.sh/data-analyst'
       },
       {
@@ -115,8 +93,6 @@ export function CareerDomains() {
         description: 'Automate and streamline software development and deployment',
         score: 0,
         skillLevel: 'Not Assessed',
-        icon: Cpu,
-        color: 'from-indigo-500 to-blue-500',
         roadmapUrl: 'https://roadmap.sh/devops'
       },
       {
@@ -124,8 +100,6 @@ export function CareerDomains() {
         description: 'Create native and cross-platform mobile applications',
         score: 0,
         skillLevel: 'Not Assessed',
-        icon: Smartphone,
-        color: 'from-teal-500 to-green-500',
         roadmapUrl: 'https://roadmap.sh/android'
       },
     ];
@@ -180,149 +154,94 @@ export function CareerDomains() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Loading career domains...</p>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4" role="status">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-foreground/20 border-t-foreground" />
+          <p className="text-muted-foreground">Loading career domains…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <Button
-            onClick={() => navigate('/dashboard')}
-            variant="ghost"
-            className="mb-4"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Dashboard
-          </Button>
-          
-          <h1 className="text-4xl font-bold mb-2">Career Domains</h1>
-          <p className="text-muted-foreground">
-            Explore different career paths and find your learning roadmap
-          </p>
+    <FlowLayout
+      wide
+      eyebrow="Career domains"
+      title="Career domains"
+      intro="Explore different career paths and find your learning roadmap."
+      onBack={() => navigate('/dashboard')}
+      backLabel="Back to dashboard"
+    >
+      {userRecommendation && (
+        <p className="font-display text-2xl leading-snug">
+          <span className="pen-label mr-3 align-middle font-sans">Recommended for you</span>
+          <span className="gradient-text">{userRecommendation.recommended_domain}</span>
+        </p>
+      )}
 
-          {userRecommendation && (
-            <div className="mt-4 bg-accent/10 border border-accent/20 rounded-lg p-4">
-              <p className="text-sm text-muted-foreground mb-1">Recommended for you</p>
-              <p className="text-xl font-bold text-accent">
-                {userRecommendation.recommended_domain}
-              </p>
-            </div>
-          )}
-        </div>
+      <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {domains.map((domain) => {
+          const percentage = getSkillPercentage(domain.score);
+          const isRecommended = userRecommendation?.recommended_domain === domain.name;
 
-        {/* Domains Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {domains.map((domain, index) => {
-            const Icon = domain.icon;
-            const percentage = getSkillPercentage(domain.score);
-            const isRecommended = userRecommendation?.recommended_domain === domain.name;
+          return (
+            <li
+              key={domain.name}
+              className={`relative flex flex-col gap-4 bg-card p-6 transition-shadow hover:shadow-[0_14px_30px_-22px_hsl(216_41%_18%/0.45)] ${
+                isRecommended ? 'border-2 border-foreground' : 'border border-border'
+              }`}
+            >
+              {isRecommended && <p className="pen-label">Recommended for you</p>}
+              <h2 className="text-2xl leading-tight">{domain.name}</h2>
+              <p className="text-secondary-foreground">{domain.description}</p>
 
-            return (
-              <div
-                key={index}
-                className={`glass-card-strong   rounded-2xl p-6 hover:scale-105 transition-transform cursor-pointer ${
-                  isRecommended ? 'ring-2 ring-accent' : ''
-                }`}
-                onClick={() => window.open(domain.roadmapUrl, '_blank', 'noopener,noreferrer')}
-              >
-                {isRecommended && (
-                  <div className="text-xs font-semibold text-accent mb-2">
-                    ⭐ RECOMMENDED FOR YOU
-                  </div>
-                )}
-
-                {/* Icon and Title */}
-                <div className="flex items-start justify-between mb-4">
-                  <div
-                    className={`w-12 h-12 rounded-lg bg-gradient-to-br ${domain.color} flex items-center justify-center`}
-                  >
-                    <Icon className="w-6 h-6 text-white" />
-                  </div>
-                  <ExternalLink className="w-4 h-4 text-muted-foreground" />
+              <div className="mt-auto flex flex-col gap-2">
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-bold">Your skill level</span>
+                  <span className={domain.score > 0 ? 'font-bold' : 'text-muted-foreground'}>{domain.skillLevel}</span>
                 </div>
-
-                <h3 className="text-xl font-bold mb-2">{domain.name}</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  {domain.description}
-                </p>
-
-                {/* Skill Level */}
-                <div className="mb-3">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">Your Skill Level</span>
-                    <span className={`text-sm font-semibold ${
-                      domain.score > 0 ? 'text-accent' : 'text-muted-foreground'
-                    }`}>
-                      {domain.skillLevel}
-                    </span>
-                  </div>
-                  
-                  <div className="w-full bg-background/50 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all bg-gradient-to-r ${domain.color}`}
-                      style={{ width: `${percentage}%` }}
-                    />
-                  </div>
-                  
-                  {domain.score > 0 && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Score: {domain.score}
-                    </p>
-                  )}
+                <div className="h-2 bg-secondary">
+                  <div className="h-2 bg-primary" style={{ width: `${percentage}%` }} />
                 </div>
-
-                {/* Action Button */}
-                <Button
-                  variant="outline"
-                  className="w-full mt-2"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    window.open(domain.roadmapUrl, '_blank', 'noopener,noreferrer');
-                  }}
-                >
-                  View Roadmap
-                  <ExternalLink className="w-4 h-4 ml-2" />
-                </Button>
+                {domain.score > 0 && <p className="text-sm text-muted-foreground">Score: {domain.score}</p>}
               </div>
-            );
-          })}
-        </div>
 
-        {/* Info Section */}
-        <div className="mt-12 glass-card-strong p-6">
-          <h2 className="text-2xl font-bold mb-4">About These Roadmaps</h2>
-          <p className="text-muted-foreground mb-4">
-            Each domain has a curated learning path from roadmap.sh, a community-driven platform
-            that provides step-by-step guides for developers. Click on any domain to explore its
-            complete roadmap and start your learning journey.
-          </p>
-          
-          {!userRecommendation && (
-            <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4 mt-4">
-              <p className="text-sm">
-                💡 <strong>Tip:</strong> Upload your grade sheet to get personalized recommendations
-                and see which domains match your strengths!
-              </p>
-              <Button
-                onClick={() => navigate('/upload-results')}
-                variant="outline"
-                className="mt-3"
-                size="sm"
-              >
-                Upload Grade Sheet
+              <Button asChild variant="outline" className="self-start">
+                <a
+                  href={domain.roadmapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="after:absolute after:inset-0"
+                >
+                  View roadmap<span aria-hidden="true"> ↗</span>
+                  <span className="sr-only"> for {domain.name} (opens in a new tab)</span>
+                </a>
               </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <section className="flex flex-col gap-4 border-t border-border pt-8">
+        <h2 className="text-3xl leading-tight">About these roadmaps</h2>
+        <p className="max-w-3xl text-secondary-foreground">
+          Each domain has a curated learning path from roadmap.sh, a community-driven platform
+          that provides step-by-step guides for developers. Click on any domain to explore its
+          complete roadmap and start your learning journey.
+        </p>
+
+        {!userRecommendation && (
+          <div className="flex flex-col items-start gap-3 border-l-2 border-pen pl-4">
+            <p className="text-secondary-foreground">
+              <strong className="text-foreground">Tip:</strong> Upload your grade sheet to get personalized recommendations
+              and see which domains match your strengths!
+            </p>
+            <Button onClick={() => navigate('/upload-results')} variant="outline" size="sm">
+              Upload grade sheet
+            </Button>
+          </div>
+        )}
+      </section>
+    </FlowLayout>
   );
 }
