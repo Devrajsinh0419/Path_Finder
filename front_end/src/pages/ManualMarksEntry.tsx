@@ -233,7 +233,10 @@ export function ManualMarksEntry() {
 
   const getSemesterProgress = (sem: number) => {
     const semData = allSemesterData[sem];
-    if (!semData) return { filled: 0, total: 0, percentage: 0 };
+    if (!semData) {
+      const total = SEMESTER_SUBJECTS[sem as keyof typeof SEMESTER_SUBJECTS].length;
+      return { filled: 0, total, percentage: 0 };
+    }
     
     const filled = semData.filter(sg => sg.grade !== '').length;
     const total = semData.length;
