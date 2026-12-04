@@ -10,7 +10,9 @@ import {
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/use-toast';
 import api from '@/lib/api';
-import { ArrowLeft, Save, CheckCircle, Circle } from 'lucide-react';
+import FlowLayout from '@/components/FlowLayout';
+import { Spinner } from '@/components/AuthFields';
+import { PenTick } from '@/components/PenMarks';
 
 interface SubjectGrade {
   subject: string;
@@ -97,13 +99,13 @@ const SEMESTER_SUBJECTS = {
 };
 
 const GRADES = [
-  { value: 'O', label: 'O - Outstanding (90-100)', marks: 95, color: 'bg-green-600' },
-  { value: 'A+', label: 'A+ - Excellent (80-89)', marks: 85, color: 'bg-green-500' },
-  { value: 'A', label: 'A - Very Good (70-79)', marks: 75, color: 'bg-blue-500' },
-  { value: 'B+', label: 'B+ - Good (60-69)', marks: 65, color: 'bg-blue-400' },
-  { value: 'B', label: 'B - Above Average (50-59)', marks: 55, color: 'bg-yellow-500' },
-  { value: 'P', label: 'P - Pass (40-49)', marks: 45, color: 'bg-orange-500' },
-  { value: 'F', label: 'F - Fail (<40)', marks: 30, color: 'bg-red-500' },
+  { value: 'O', label: 'O - Outstanding (90-100)', marks: 95 },
+  { value: 'A+', label: 'A+ - Excellent (80-89)', marks: 85 },
+  { value: 'A', label: 'A - Very Good (70-79)', marks: 75 },
+  { value: 'B+', label: 'B+ - Good (60-69)', marks: 65 },
+  { value: 'B', label: 'B - Above Average (50-59)', marks: 55 },
+  { value: 'P', label: 'P - Pass (40-49)', marks: 45 },
+  { value: 'F', label: 'F - Fail (<40)', marks: 30 },
 ];
 
 const getMarksFromGrade = (grade: string): number => {
@@ -111,10 +113,8 @@ const getMarksFromGrade = (grade: string): number => {
   return gradeObj?.marks || 0;
 };
 
-const getGradeColor = (grade: string): string => {
-  const gradeObj = GRADES.find(g => g.value === grade);
-  return gradeObj?.color || 'bg-gray-500';
-};
+/** Grades are written in ink; a fail is marked in red pen. */
+const gradeTextClass = (grade: string): string => (grade === 'F' ? 'text-pen' : 'text-foreground');
 
 export function ManualMarksEntry() {
   const navigate = useNavigate();
@@ -244,224 +244,146 @@ export function ManualMarksEntry() {
 
   const currentSemesterData = getCurrentSemesterData();
 
+  const nothingToSave = Object.values(allSemesterData).every((semData) => !semData.some((sg) => sg.grade !== ''));
+  const filledCount = currentSemesterData.filter((sg) => sg.grade !== '').length;
+
+  const saveButton = (className: string) => (
+    <Button onClick={handleSubmit} disabled={loading || nothingToSave} size="lg" className={className}>
+      {loading ? <><Spinner /> Saving…</> : 'Save all grades'}
+    </Button>
+  );
+
   return (
-    <div className="min-h-screen bg-background p-3 sm:p-4 md:p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header - Mobile Optimized */}
-        <div className="mb-6 sm:mb-8">
-          <Button
-            onClick={() => navigate('/upload-results')}
-            variant="ghost"
-            className="mb-3 sm:mb-4 h-9 sm:h-10 text-sm sm:text-base"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-2" />
-            Back
-          </Button>
-          
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-2">Manual Grade Entry</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Select grades for each subject. You can fill multiple semesters before saving.
-          </p>
+    <FlowLayout
+      wide
+      eyebrow="Manual entry"
+      title="Manual grade entry"
+      intro="Select grades for each subject. You can fill multiple semesters before saving."
+      onBack={() => navigate('/upload-results')}
+      backLabel="Back to upload"
+    >
+      <div className="grid grid-cols-1 gap-10 pb-24 lg:grid-cols-[15rem_1fr] lg:pb-0">
+        {/* Semester picker: select on phones, list on desktop */}
+        <div className="flex flex-col gap-1.5 lg:hidden">
+          <label htmlFor="manual-semester" className="text-sm font-bold">Semester</label>
+          <Select value={selectedSemester.toString()} onValueChange={handleSemesterChange}>
+            <SelectTrigger id="manual-semester">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[1, 2, 3, 4, 5, 6].map((sem) => {
+                const progress = getSemesterProgress(sem);
+                return (
+                  <SelectItem key={sem} value={sem.toString()}>
+                    Semester {sem}
+                    {progress.filled > 0 && (
+                      <span className="text-muted-foreground"> ({progress.filled}/{progress.total})</span>
+                    )}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
-          {/* Mobile Semester Selector - Show on mobile only */}
-          <div className="lg:hidden">
-            <Select value={selectedSemester.toString()} onValueChange={handleSemesterChange}>
-              <SelectTrigger className="w-full h-11 sm:h-12">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[1, 2, 3, 4, 5, 6].map((sem) => {
-                  const progress = getSemesterProgress(sem);
-                  return (
-                    <SelectItem key={sem} value={sem.toString()}>
-                      <div className="flex items-center gap-2">
-                        <span>Semester {sem}</span>
-                        {progress.filled > 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            ({progress.filled}/{progress.total})
-                          </span>
-                        )}
-                      </div>
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Sidebar - Desktop Only */}
-          <div className="hidden lg:block lg:col-span-1">
-            <div className="glass-card-strong p-6 sticky top-6">
-              <h3 className="font-semibold mb-4">Semester Progress</h3>
-              <div className="space-y-3">
-                {[1, 2, 3, 4, 5, 6].map((sem) => {
-                  const progress = getSemesterProgress(sem);
-                  const isComplete = progress.filled > 0;
-                  
-                  return (
-                    <button
-                      key={sem}
-                      onClick={() => handleSemesterChange(sem.toString())}
-                      className={`w-full text-left p-3 rounded-lg transition-all ${
-                        selectedSemester === sem
-                          ? 'bg-accent text-white'
-                          : 'bg-accent/5 hover:bg-accent/10'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-medium">Semester {sem}</span>
-                        {isComplete ? (
-                          <CheckCircle className="w-4 h-4" />
-                        ) : (
-                          <Circle className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="text-xs opacity-80">
-                        {progress.filled}/{progress.total} subjects
-                      </div>
-                      {progress.filled > 0 && (
-                        <div className="w-full bg-white/20 rounded-full h-1.5 mt-2">
-                          <div
-                            className="bg-white h-1.5 rounded-full transition-all"
-                            style={{ width: `${progress.percentage}%` }}
-                          />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <Button
-                onClick={handleSubmit}
-                disabled={loading || Object.values(allSemesterData).every(semData => 
-                  !semData.some(sg => sg.grade !== '')
-                )}
-                variant="accent"
-                className="w-full mt-6"
-              >
-                {loading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save All Grades
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-
-          {/* Main Content - Mobile Optimized */}
-          <div className="lg:col-span-3">
-            <div className="glass-card-strong p-4 sm:p-6 mb-4 sm:mb-6 rounded-xl sm:rounded-2xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0 mb-4 sm:mb-6">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold">
-                    Semester {selectedSemester} Subjects
-                  </h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                    {currentSemesterData.filter(sg => sg.grade !== '').length} of {currentSemesterData.length} subjects filled
-                  </p>
-                </div>
-                <div className="glass-card p-3 sm:p-4 self-start sm:self-auto">
-                  <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5 sm:mb-1">SGPA</p>
-                  <p className="text-xl sm:text-2xl font-bold text-accent">
-                    {calculateSGPA(currentSemesterData)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-3 max-h-[500px] sm:max-h-[700px] overflow-y-auto pr-1 sm:pr-2">
-                {currentSemesterData.map((sg, index) => (
-                  <div
-                    key={index}
-                    className="grid grid-cols-1 gap-3 p-3 sm:p-4 rounded-lg bg-accent/5 hover:bg-accent/10 transition-colors"
+        <aside className="hidden lg:block">
+          <div className="sticky top-6 flex flex-col gap-6">
+            <nav aria-label="Semesters" className="flex flex-col border-t-2 border-foreground">
+              {[1, 2, 3, 4, 5, 6].map((sem) => {
+                const progress = getSemesterProgress(sem);
+                const isCurrent = selectedSemester === sem;
+                return (
+                  <button
+                    key={sem}
+                    type="button"
+                    onClick={() => handleSemesterChange(sem.toString())}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className={`flex items-center justify-between gap-3 border-b border-border py-3 pl-3 text-left transition-colors ${
+                      isCurrent ? 'border-l-2 border-l-foreground bg-card font-bold' : 'hover:bg-card'
+                    }`}
                   >
-                    <div className="flex items-center">
-                      <span className="font-medium text-xs sm:text-sm">{sg.subject}</span>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <Select
-                        value={sg.grade}
-                        onValueChange={(grade) => handleGradeChange(index, grade)}
-                      >
-                        <SelectTrigger className="w-full h-10 sm:h-11 text-xs sm:text-sm">
-                          <SelectValue placeholder="Select grade" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {GRADES.map((grade) => (
-                            <SelectItem key={grade.value} value={grade.value} className="text-xs sm:text-sm">
-                              {grade.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      {sg.grade && (
-                        <div className={`px-3 sm:px-4 py-2 rounded-lg font-bold text-white text-center text-xs sm:text-sm ${getGradeColor(sg.grade)}`}>
-                          {sg.grade} ({sg.marks} marks)
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Grade Legend - Mobile Optimized */}
-              <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-accent/5 rounded-lg">
-                <p className="text-xs sm:text-sm font-medium mb-3">Grade Scale Reference:</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
-                  {GRADES.map((grade) => (
-                    <div key={grade.value} className="flex items-center gap-1.5 sm:gap-2">
-                      <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded flex items-center justify-center text-white font-bold text-xs sm:text-sm ${grade.color} flex-shrink-0`}>
-                        {grade.value}
-                      </div>
-                      <div className="text-[10px] sm:text-xs min-w-0">
-                        <div className="font-semibold">{grade.value}</div>
-                        <div className="text-muted-foreground">{grade.marks}m</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile Save Button - Fixed at bottom */}
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 p-3 sm:p-4 bg-background/95 backdrop-blur-md border-t border-border/10">
-              <Button
-                onClick={handleSubmit}
-                disabled={loading || Object.values(allSemesterData).every(semData => 
-                  !semData.some(sg => sg.grade !== '')
-                )}
-                variant="accent"
-                className="w-full h-12 sm:h-14 text-sm sm:text-base"
-              >
-                {loading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save All Grades
-                  </>
-                )}
-              </Button>
-            </div>
+                    <span className="flex flex-col">
+                      <span>Semester {sem}</span>
+                      <span className="text-sm font-normal text-muted-foreground">
+                        {progress.filled}/{progress.total} subjects
+                      </span>
+                    </span>
+                    {progress.filled > 0 && <PenTick className="mr-2 h-4 w-4" />}
+                  </button>
+                );
+              })}
+            </nav>
+            {saveButton('w-full')}
           </div>
-        </div>
+        </aside>
+
+        <section className="flex flex-col gap-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-3xl leading-tight">Semester {selectedSemester} subjects</h2>
+              <p className="text-sm text-muted-foreground">
+                {filledCount} of {currentSemesterData.length} subjects filled
+              </p>
+            </div>
+            <dl className="flex flex-col items-end">
+              <dt className="text-sm font-bold text-muted-foreground">SGPA</dt>
+              <dd className="font-display text-4xl font-medium leading-tight tabular-nums">
+                {calculateSGPA(currentSemesterData)}
+              </dd>
+            </dl>
+          </div>
+
+          <ol className="flex flex-col border-t-2 border-foreground">
+            {currentSemesterData.map((sg, index) => (
+              <li
+                key={sg.subject}
+                className="grid grid-cols-1 items-center gap-3 border-b border-border py-4 sm:grid-cols-[1fr_15rem_6.5rem] sm:gap-5"
+              >
+                <span className="font-bold">{sg.subject}</span>
+                <Select value={sg.grade} onValueChange={(grade) => handleGradeChange(index, grade)}>
+                  <SelectTrigger aria-label={`Grade for ${sg.subject}`}>
+                    <SelectValue placeholder="Select grade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {GRADES.map((grade) => (
+                      <SelectItem key={grade.value} value={grade.value}>
+                        {grade.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="flex items-baseline gap-2 sm:justify-end" aria-live="polite">
+                  {sg.grade && (
+                    <>
+                      <span className={`font-display text-2xl font-semibold leading-none ${gradeTextClass(sg.grade)}`}>
+                        {sg.grade}
+                      </span>
+                      <span className="text-sm tabular-nums text-muted-foreground">{sg.marks} marks</span>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="flex flex-col gap-3">
+            <h3 className="font-sans text-sm font-bold tracking-normal text-muted-foreground">Grade scale reference</h3>
+            <dl className="flex flex-wrap gap-x-8 gap-y-3">
+              {GRADES.map((grade) => (
+                <div key={grade.value} className="flex items-baseline gap-2">
+                  <dt className={`font-display text-xl font-semibold ${gradeTextClass(grade.value)}`}>{grade.value}</dt>
+                  <dd className="text-sm text-muted-foreground">{grade.marks} marks</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
       </div>
-      
-      {/* Add padding at bottom on mobile to prevent content from being hidden by fixed button */}
-      <div className="lg:hidden h-20 sm:h-24" />
-    </div>
+
+      {/* Save bar on phones and tablets */}
+      <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background/95 p-4 backdrop-blur lg:hidden">
+        {saveButton('w-full')}
+      </div>
+    </FlowLayout>
   );
 }
