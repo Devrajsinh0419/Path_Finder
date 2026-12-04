@@ -68,19 +68,6 @@ section {
   scroll-margin-top: 80px;
 }
 
-/* Paper cards (the old glass-card class names are kept so every page picks this up). */
-.glass-card {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 1px 0 hsl(var(--border));
-}
-
-.glass-card-strong {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 1px 0 hsl(var(--border)), 0 18px 40px -28px hsl(216 41% 18% / 0.35);
-}
-
 /* Highlighter: the old gradient-text class now marks words like a yellow highlighter. */
 .gradient-text {
   font-style: italic;

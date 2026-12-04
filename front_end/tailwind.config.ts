@@ -66,13 +66,6 @@ module.exports = {
         border: "hsl(41 22% 81%)",           /* ruled line #D9D2C3 */
         input: "hsl(41 22% 76%)",
         ring: "hsl(216 45% 33%)",
-
-        /* Utility */
-        gray: "hsl(43 46% 92%)",
-        glass: {
-          DEFAULT: "hsl(0 0% 100%)",
-          border: "hsl(41 22% 81%)",
-        },
       },
 
       fontFamily: {
